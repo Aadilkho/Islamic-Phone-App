@@ -45,22 +45,23 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -eux
-          CONTENT=$(base64 -w0 analyze.txt)
-          PATH_IN_REPO="ci-debug/analyze-${GITHUB_RUN_ID}.txt"
-          # Try to get existing blob sha (shouldn't exist on first push)
-          SHA=$(gh api -H "Accept: application/vnd.github+json" \
-            "/repos/${GITHUB_REPOSITORY}/contents/${PATH_IN_REPO}?ref=ci-debug" \
-            --jq .sha 2>/dev/null || true)
-          if [ -n "$SHA" ]; then
-            gh api -X PUT "/repos/${GITHUB_REPOSITORY}/contents/${PATH_IN_REPO}" \
-              -f message="ci: upload analyze output for run ${GITHUB_RUN_ID}" \
-              -f content="$CONTENT" -f branch="ci-debug" -f sha="$SHA"
-          else
-            gh api -X PUT "/repos/${GITHUB_REPOSITORY}/contents/${PATH_IN_REPO}" \
-              -f message="ci: upload analyze output for run ${GITHUB_RUN_ID}" \
-              -f content="$CONTENT" -f branch="ci-debug"
-          fi
+          set -x
+          mkdir -p /tmp/ci-debug-out
+          cp analyze.txt "/tmp/ci-debug-out/analyze-${GITHUB_RUN_ID}.txt"
+          cd /tmp
+          git clone --depth=1 --branch=ci-debug \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-debug-repo
+          cd ci-debug-repo
+          git config user.email "actions@github.com"
+          git config user.name  "github-actions[bot]"
+          mkdir -p ci-debug
+          cp "/tmp/ci-debug-out/analyze-${GITHUB_RUN_ID}.txt" "ci-debug/analyze-${GITHUB_RUN_ID}.txt"
+          git add ci-debug/
+          git commit -m "ci: upload analyze output for run ${GITHUB_RUN_ID}" || echo "nothing to commit"
+          for i in 1 2 3; do
+            if git push origin ci-debug; then break; fi
+            git pull --rebase origin ci-debug
+          done
 
       - name: Fail if analyze failed
         if: steps.analyze.outputs.exitcode != '0'
@@ -96,21 +97,21 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -eux
-          CONTENT=$(base64 -w0 test.txt)
-          PATH_IN_REPO="ci-debug/test-${GITHUB_RUN_ID}.txt"
-          SHA=$(gh api -H "Accept: application/vnd.github+json" \
-            "/repos/${GITHUB_REPOSITORY}/contents/${PATH_IN_REPO}?ref=ci-debug" \
-            --jq .sha 2>/dev/null || true)
-          if [ -n "$SHA" ]; then
-            gh api -X PUT "/repos/${GITHUB_REPOSITORY}/contents/${PATH_IN_REPO}" \
-              -f message="ci: upload test output for run ${GITHUB_RUN_ID}" \
-              -f content="$CONTENT" -f branch="ci-debug" -f sha="$SHA"
-          else
-            gh api -X PUT "/repos/${GITHUB_REPOSITORY}/contents/${PATH_IN_REPO}" \
-              -f message="ci: upload test output for run ${GITHUB_RUN_ID}" \
-              -f content="$CONTENT" -f branch="ci-debug"
-          fi
+          set -x
+          cd /tmp
+          git clone --depth=1 --branch=ci-debug \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-debug-repo-test
+          cd ci-debug-repo-test
+          git config user.email "actions@github.com"
+          git config user.name  "github-actions[bot]"
+          mkdir -p ci-debug
+          cp "${GITHUB_WORKSPACE}/test.txt" "ci-debug/test-${GITHUB_RUN_ID}.txt"
+          git add ci-debug/
+          git commit -m "ci: upload test output for run ${GITHUB_RUN_ID}" || echo "nothing to commit"
+          for i in 1 2 3; do
+            if git push origin ci-debug; then break; fi
+            git pull --rebase origin ci-debug
+          done
 
       - name: Fail if test failed
         if: steps.test.outputs.exitcode != '0'
