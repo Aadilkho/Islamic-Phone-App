@@ -1,0 +1,30 @@
+{
+  "_note": "Bundled du'as — seed. Real bundle sources from Hisnul Muslim (per brief). Keep the schema stable so the reader screen can bind to `arabic`, `transliteration`, `translation`, `reference`, `tags`. The full JSON is produced in a Phase 2 commit; these few are enough to render the home-screen rotation.",
+  "_schema_version": 1,
+  "duas": [
+    {
+      "id": "knowledge",
+      "arabic": "رَبِّ زِدْنِي عِلْمًا",
+      "transliteration": "Rabbī zidnī ʿilman",
+      "translation": "My Lord, increase me in knowledge.",
+      "reference": "Ṭā Hā 20:114",
+      "tags": ["daily", "study"]
+    },
+    {
+      "id": "ease",
+      "arabic": "رَبِّ اشْرَحْ لِي صَدْرِي ۝ وَيَسِّرْ لِي أَمْرِي ۝ وَاحْلُلْ عُقْدَةً مِّن لِّسَانِي ۝ يَفْقَهُوا قَوْلِي",
+      "transliteration": "Rabbi-shraḥ lī ṣadrī, wa-yassir lī amrī, waḥlul ʿuqdatan min lisānī, yafqahū qawlī",
+      "translation": "My Lord, expand for me my breast, ease my task for me, and loosen the knot from my tongue — that they may understand my speech.",
+      "reference": "Ṭā Hā 20:25–28",
+      "tags": ["ease", "before speaking"]
+    },
+    {
+      "id": "guidance",
+      "arabic": "اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ",
+      "transliteration": "Ihdinā aṣ-ṣirāṭa al-mustaqīm",
+      "translation": "Guide us to the straight path.",
+      "reference": "Al-Fātiḥa 1:6",
+      "tags": ["daily"]
+    }
+  ]
+}
