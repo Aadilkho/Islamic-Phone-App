@@ -20,7 +20,9 @@ jobs:
     name: Analyze
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
+      pull-requests: write
+      issues: write
     steps:
       - uses: actions/checkout@v4
 
@@ -40,28 +42,24 @@ jobs:
           flutter analyze --no-fatal-infos 2>&1 | tee analyze.txt
           echo "exitcode=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
 
-      - name: Publish analyze output to ci-debug branch
+      - name: Post analyze output as PR comment
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -x
-          mkdir -p /tmp/ci-debug-out
-          cp analyze.txt "/tmp/ci-debug-out/analyze-${GITHUB_RUN_ID}.txt"
-          cd /tmp
-          git clone --depth=1 --branch=ci-debug \
-            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-debug-repo
-          cd ci-debug-repo
-          git config user.email "actions@github.com"
-          git config user.name  "github-actions[bot]"
-          mkdir -p ci-debug
-          cp "/tmp/ci-debug-out/analyze-${GITHUB_RUN_ID}.txt" "ci-debug/analyze-${GITHUB_RUN_ID}.txt"
-          git add ci-debug/
-          git commit -m "ci: upload analyze output for run ${GITHUB_RUN_ID}" || echo "nothing to commit"
-          for i in 1 2 3; do
-            if git push origin ci-debug; then break; fi
-            git pull --rebase origin ci-debug
-          done
+          # Find PR number for the head ref (works on both push and PR events)
+          PR_NUMBER=$(gh pr list --head "${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}" --json number --jq '.[0].number' 2>/dev/null || true)
+          echo "PR_NUMBER=$PR_NUMBER"
+          if [ -z "$PR_NUMBER" ]; then
+            echo "No PR found — skipping comment"
+            exit 0
+          fi
+          HEAD=$(head -c 55000 analyze.txt)
+          BODY=$'### analyze output (run '"${GITHUB_RUN_ID}"$')\n\n```\n'"${HEAD}"$'\n```\n'
+          gh api -X POST "/repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+            -f body="$BODY"
 
       - name: Fail if analyze failed
         if: steps.analyze.outputs.exitcode != '0'
@@ -72,7 +70,9 @@ jobs:
     name: Test
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
+      pull-requests: write
+      issues: write
     steps:
       - uses: actions/checkout@v4
 
@@ -92,26 +92,23 @@ jobs:
           flutter test --reporter=expanded 2>&1 | tee test.txt
           echo "exitcode=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
 
-      - name: Publish test output to ci-debug branch
+      - name: Post test output as PR comment
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -x
-          cd /tmp
-          git clone --depth=1 --branch=ci-debug \
-            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-debug-repo-test
-          cd ci-debug-repo-test
-          git config user.email "actions@github.com"
-          git config user.name  "github-actions[bot]"
-          mkdir -p ci-debug
-          cp "${GITHUB_WORKSPACE}/test.txt" "ci-debug/test-${GITHUB_RUN_ID}.txt"
-          git add ci-debug/
-          git commit -m "ci: upload test output for run ${GITHUB_RUN_ID}" || echo "nothing to commit"
-          for i in 1 2 3; do
-            if git push origin ci-debug; then break; fi
-            git pull --rebase origin ci-debug
-          done
+          PR_NUMBER=$(gh pr list --head "${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}" --json number --jq '.[0].number' 2>/dev/null || true)
+          echo "PR_NUMBER=$PR_NUMBER"
+          if [ -z "$PR_NUMBER" ]; then
+            echo "No PR found — skipping comment"
+            exit 0
+          fi
+          TAIL=$(tail -c 55000 test.txt)
+          BODY=$'### test output (run '"${GITHUB_RUN_ID}"$')\n\n```\n'"${TAIL}"$'\n```\n'
+          gh api -X POST "/repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+            -f body="$BODY"
 
       - name: Fail if test failed
         if: steps.test.outputs.exitcode != '0'
