@@ -29,12 +29,12 @@ class PrayerTimesService {
       calculationParameters: params,
     );
     return DailyTimes(
-      fajr: t.fajr!,
-      sunrise: t.sunrise!,
-      dhuhr: t.dhuhr!,
-      asr: t.asr!,
-      maghrib: t.maghrib!,
-      isha: t.isha!,
+      fajr: t.fajr,
+      sunrise: t.sunrise,
+      dhuhr: t.dhuhr,
+      asr: t.asr,
+      maghrib: t.maghrib,
+      isha: t.isha,
     );
   }
 
