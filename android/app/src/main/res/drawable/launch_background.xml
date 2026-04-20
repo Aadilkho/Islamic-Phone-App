@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Feather White ground. No logo, no spinner — the brief says
+         "no loading spinners, the app is a room not an assembly line." -->
+    <item android:drawable="@color/feather_white" />
+</layer-list>

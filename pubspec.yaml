@@ -1,0 +1,68 @@
+name: sakina
+description: A minimal, privacy-first Islamic companion app. Local-only, no accounts, no telemetry.
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+  flutter: ">=3.19.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # ── Routing ────────────────────────────────────────────────
+  go_router: ^14.0.0
+
+  # ── Design rendering ───────────────────────────────────────
+  flutter_svg: ^2.0.10          # motif SVGs from /design-system/assets/
+  google_fonts: ^6.2.1          # Fraunces, Inter, Amiri, Reem Kufi (bundled at build)
+
+  # ── Local data ─────────────────────────────────────────────
+  drift: ^2.18.0                # typed SQLite
+  sqlite3_flutter_libs: ^0.5.22
+  path_provider: ^2.1.3
+  shared_preferences: ^2.2.3    # small k/v prefs (theme, locale, reminders)
+
+  # ── Device / sensors ───────────────────────────────────────
+  flutter_compass: ^0.8.0
+  geolocator: ^12.0.0           # location for qiblah bearing + salah times
+  sensors_plus: ^4.0.2
+
+  # ── Worship logic ──────────────────────────────────────────
+  adhan_dart: ^2.0.0-nullsafety.2   # prayer time calculations
+
+  # ── Audio ──────────────────────────────────────────────────
+  just_audio: ^0.9.38           # Quran recitation + azan
+  audio_session: ^0.1.19
+
+  # ── Notifications ──────────────────────────────────────────
+  flutter_local_notifications: ^17.1.2
+  timezone: ^0.9.3
+
+  # ── Haptics (tasbih tap) ───────────────────────────────────
+  # Flutter's HapticFeedback is enough — no plugin needed.
+
+  # ── Utils ──────────────────────────────────────────────────
+  intl: ^0.19.0
+  collection: ^1.18.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  drift_dev: ^2.18.0
+  build_runner: ^2.4.9
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/motifs/
+    - assets/brand/
+    - assets/content/
+
+  # Fonts are loaded via google_fonts at runtime — no bundled .ttf files yet.
+  # When we ship for offline, download them and register here.
