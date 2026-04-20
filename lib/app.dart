@@ -1,0 +1,96 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:go_router/go_router.dart';
+
+import 'core/app_routes.dart';
+import 'theme/app_theme.dart';
+import 'theme/theme_mode_controller.dart';
+import 'widgets/shell/app_shell.dart';
+import 'screens/splash_screen.dart';
+import 'screens/home_screen.dart';
+import 'screens/qiblah_screen.dart';
+import 'screens/tasbih_screen.dart';
+import 'screens/quran_screen.dart';
+import 'screens/habits_screen.dart';
+
+class SakinaApp extends StatefulWidget {
+  const SakinaApp({super.key});
+
+  @override
+  State<SakinaApp> createState() => _SakinaAppState();
+}
+
+class _SakinaAppState extends State<SakinaApp> {
+  final ThemeModeController _themeController = ThemeModeController();
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _router = _buildRouter();
+  }
+
+  GoRouter _buildRouter() {
+    return GoRouter(
+      initialLocation: AppRoutes.splash,
+      routes: <RouteBase>[
+        GoRoute(
+          path: AppRoutes.splash,
+          builder: (BuildContext c, _) => const SplashScreen(),
+        ),
+        ShellRoute(
+          builder: (BuildContext c, GoRouterState s, Widget child) =>
+              AppShell(location: s.uri.path, child: child),
+          routes: <RouteBase>[
+            GoRoute(
+              path: AppRoutes.home,
+              builder: (_, __) => const HomeScreen(),
+            ),
+            GoRoute(
+              path: AppRoutes.qiblah,
+              builder: (_, __) => const QiblahScreen(),
+            ),
+            GoRoute(
+              path: AppRoutes.tasbih,
+              builder: (_, __) => const TasbihScreen(),
+            ),
+            GoRoute(
+              path: AppRoutes.quran,
+              builder: (_, __) => const QuranScreen(),
+            ),
+            GoRoute(
+              path: AppRoutes.habits,
+              builder: (_, __) => const HabitsScreen(),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _themeController,
+      builder: (BuildContext context, _) {
+        return MaterialApp.router(
+          title: 'Sakīna',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: _themeController.materialMode,
+          localizationsDelegates: const <LocalizationsDelegate<Object>>[
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: const <Locale>[
+            Locale('en'),
+            Locale('ar'),
+          ],
+          routerConfig: _router,
+        );
+      },
+    );
+  }
+}
