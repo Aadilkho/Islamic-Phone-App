@@ -1,0 +1,10 @@
+/// Route path constants. Kept in one place so the bottom-nav and the router
+/// can't drift out of sync.
+abstract final class AppRoutes {
+  static const String splash = '/';
+  static const String home = '/home';
+  static const String qiblah = '/qiblah';
+  static const String tasbih = '/tasbih';
+  static const String quran = '/quran';
+  static const String habits = '/habits';
+}
