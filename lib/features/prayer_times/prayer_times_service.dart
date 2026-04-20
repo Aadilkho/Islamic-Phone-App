@@ -57,7 +57,7 @@ class PrayerTimesService {
         adhan.CalculationMethodParameters.moonsightingCommittee(),
       CalculationMethod.singapore =>
         adhan.CalculationMethodParameters.singapore(),
-      CalculationMethod.turkey => adhan.CalculationMethodParameters.turkey(),
+      CalculationMethod.turkey => adhan.CalculationMethodParameters.turkiye(),
       CalculationMethod.tehran => adhan.CalculationMethodParameters.tehran(),
       CalculationMethod.northAmerica =>
         adhan.CalculationMethodParameters.northAmerica(),
