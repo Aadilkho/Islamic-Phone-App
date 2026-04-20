@@ -1,0 +1,23 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Palette — Neutrals</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  html,body { margin:0; background:#FAF9F6; font-family: var(--font-ui); }
+  body { width:700px; padding:28px 32px; box-sizing:border-box; }
+  .ramp { display:grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .sw { aspect-ratio: 1 / 1.25; border-radius: 10px; border: 1px solid var(--divider);
+        display:flex; flex-direction:column; justify-content:flex-end; padding: 10px 12px; box-sizing:border-box; }
+  .sw .name { font-size:11px; color: var(--fg-1); font-weight:500; letter-spacing: -0.005em; }
+  .sw .hex  { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size:10px; color: var(--fg-3); margin-top:2px; }
+  .sw.dark .name, .sw.dark .hex { color: #F0E8DC; }
+  .sw.dark .hex { color: rgba(240,232,220,0.65); }
+</style>
+</head><body>
+  <div class="ramp">
+    <div class="sw" style="background:#FAF9F6"><div class="name">Feather White</div><div class="hex">#FAF9F6</div></div>
+    <div class="sw" style="background:#F4F1EA"><div class="name">Porcelain Mist</div><div class="hex">#F4F1EA</div></div>
+    <div class="sw" style="background:#E6DAC8"><div class="name">Creamed Oat</div><div class="hex">#E6DAC8</div></div>
+    <div class="sw" style="background:#CBB9A4"><div class="name">Soft Sandstone</div><div class="hex">#CBB9A4</div></div>
+    <div class="sw dark" style="background:#A48D78"><div class="name">Desert Rock</div><div class="hex">#A48D78</div></div>
+  </div>
+</body></html>

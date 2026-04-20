@@ -1,0 +1,159 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Motifs</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  html,body { margin:0; background:#FAF9F6; font-family:'Inter', sans-serif; }
+  body { width:700px; padding:28px 32px; box-sizing:border-box; color:#2B2420;
+         display:grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 14px; align-items:start; }
+  .item { display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .frame { background:#F4F1EA; border: 1px solid rgba(164,141,120,0.22); border-radius: 12px;
+           width: 100%; aspect-ratio: 1/1; display:flex; align-items:center; justify-content:center;
+           color:#A48D78; padding: 12px; box-sizing: border-box; }
+  .frame svg { width: 100%; height: 100%; }
+  .frame.rule { aspect-ratio: auto; height: 70px; padding: 18px 16px; }
+  .name { font-size:12px; color:#2B2420; font-weight:500; }
+  .tok { font-family: ui-monospace, Menlo, monospace; font-size:10px; color:#A48D78; }
+</style>
+</head><body>
+
+  <!-- ─────────── 1. STAR GRID (after inspo9) ─────────── -->
+  <div class="item">
+    <div class="frame">
+      <svg viewBox="0 0 220 220" fill="none" stroke="#A48D78" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+        <!-- 8-point octagram girih (square-aligned), after inspo9.
+             4 corner stars + strap weave + 4-point accent at centre.
+             Outer tips at cardinals + diagonals (0,45,90,135°…),
+             inner vertices at 22.5° offsets, r = 0.414·R. -->
+        <defs>
+          <g id="oct8">
+            <!-- outer octagram {8/2} -->
+            <path d="M 40,0 L 15.33,-6.35 L 28.28,-28.28 L 6.35,-15.33 L 0,-40 L -6.35,-15.33 L -28.28,-28.28 L -15.33,-6.35 L -40,0 L -15.33,6.35 L -28.28,28.28 L -6.35,15.33 L 0,40 L 6.35,15.33 L 28.28,28.28 L 15.33,6.35 Z"/>
+            <!-- inner strap trace: the square + diamond outline -->
+            <path d="M 28,0 L 0,-28 L -28,0 L 0,28 Z" opacity="0.55"/>
+            <path d="M 20,-20 L 20,20 L -20,20 L -20,-20 Z" opacity="0.55"/>
+          </g>
+        </defs>
+
+        <!-- 4 corner stars on a 2×2 grid -->
+        <use href="#oct8" x="55"  y="55"/>
+        <use href="#oct8" x="165" y="55"/>
+        <use href="#oct8" x="55"  y="165"/>
+        <use href="#oct8" x="165" y="165"/>
+
+        <!-- strap weave between stars — rectangular strap cells running
+             along the horizontal and vertical axes, each bordered by two
+             parallel lines (the strap). The straps emerge from the
+             inner-vertex corners of adjacent stars. -->
+        <g opacity="0.8">
+          <!-- horizontal strap top: from right-inner of TL star to left-inner of TR star -->
+          <path d="M 70.33,48.65 L 149.67,48.65 M 70.33,61.35 L 149.67,61.35"/>
+          <!-- horizontal strap bottom -->
+          <path d="M 70.33,158.65 L 149.67,158.65 M 70.33,171.35 L 149.67,171.35"/>
+          <!-- vertical strap left -->
+          <path d="M 48.65,70.33 L 48.65,149.67 M 61.35,70.33 L 61.35,149.67"/>
+          <!-- vertical strap right -->
+          <path d="M 158.65,70.33 L 158.65,149.67 M 171.35,70.33 L 171.35,149.67"/>
+        </g>
+
+        <!-- diagonal strap weave crossing through centre — four segments
+             running from each star's diagonal inner-vertex to the centre -->
+        <g opacity="0.65">
+          <path d="M 69.66,69.66 L 101.72,101.72"/>
+          <path d="M 150.34,69.66 L 118.28,101.72"/>
+          <path d="M 69.66,150.34 L 101.72,118.28"/>
+          <path d="M 150.34,150.34 L 118.28,118.28"/>
+        </g>
+
+        <!-- central 4-point accent star (the yellow star in inspo9) -->
+        <g transform="translate(110,110)">
+          <path d="M 0,-9 L 2.8,-2.8 L 9,0 L 2.8,2.8 L 0,9 L -2.8,2.8 L -9,0 L -2.8,-2.8 Z"/>
+          <circle cx="0" cy="0" r="1.8" fill="#A48D78"/>
+        </g>
+
+        <!-- outer double frame -->
+        <rect x="10" y="10" width="200" height="200" opacity="0.3"/>
+        <rect x="4"  y="4"  width="212" height="212" opacity="0.18"/>
+      </svg>
+    </div>
+    <div class="name">star grid · octagram</div>
+    <div class="tok">splash frame · behind tasbih</div>
+  </div>
+
+  <!-- ─────────── 2. CORNER STAR ─────────── -->
+  <div class="item">
+    <div class="frame">
+      <svg viewBox="0 0 220 220" fill="none" stroke="#A48D78" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Single large octagram anchored at the corner, with two
+             rectangular straps exiting along the adjacent edges. Use as
+             header ornament. -->
+        <g transform="translate(60,60)">
+          <!-- outer octagram scaled up -->
+          <path d="M 55,0 L 21.08,-8.73 L 38.89,-38.89 L 8.73,-21.08 L 0,-55 L -8.73,-21.08 L -38.89,-38.89 L -21.08,-8.73 L -55,0 L -21.08,8.73 L -38.89,38.89 L -8.73,21.08 L 0,55 L 8.73,21.08 L 38.89,38.89 L 21.08,8.73 Z"/>
+          <path d="M 38,0 L 0,-38 L -38,0 L 0,38 Z" opacity="0.55"/>
+          <path d="M 27,-27 L 27,27 L -27,27 L -27,-27 Z" opacity="0.55"/>
+          <!-- inner 8-point accent -->
+          <g opacity="0.4">
+            <path d="M 0,-12 L 3.7,-3.7 L 12,0 L 3.7,3.7 L 0,12 L -3.7,3.7 L -12,0 L -3.7,-3.7 Z"/>
+          </g>
+        </g>
+
+        <!-- strap extending to right edge -->
+        <g opacity="0.75">
+          <path d="M 81.92,51.27 L 210,51.27 M 81.92,68.73 L 210,68.73"/>
+          <!-- strap extending to bottom edge -->
+          <path d="M 51.27,81.92 L 51.27,210 M 68.73,81.92 L 68.73,210"/>
+        </g>
+
+        <!-- small octagrams at the strap termini -->
+        <g transform="translate(190,60)" opacity="0.8">
+          <path d="M 14,0 L 5.37,-2.22 L 9.9,-9.9 L 2.22,-5.37 L 0,-14 L -2.22,-5.37 L -9.9,-9.9 L -5.37,-2.22 L -14,0 L -5.37,2.22 L -9.9,9.9 L -2.22,5.37 L 0,14 L 2.22,5.37 L 9.9,9.9 L 5.37,2.22 Z"/>
+        </g>
+        <g transform="translate(60,190)" opacity="0.8">
+          <path d="M 14,0 L 5.37,-2.22 L 9.9,-9.9 L 2.22,-5.37 L 0,-14 L -2.22,-5.37 L -9.9,-9.9 L -5.37,-2.22 L -14,0 L -5.37,2.22 L -9.9,9.9 L -2.22,5.37 L 0,14 L 2.22,5.37 L 9.9,9.9 L 5.37,2.22 Z"/>
+        </g>
+      </svg>
+    </div>
+    <div class="name">corner star</div>
+    <div class="tok">section headers</div>
+  </div>
+
+  <!-- ─────────── 3. STRAP RULE ─────────── -->
+  <div class="item" style="grid-column: span 1;">
+    <div class="frame rule">
+      <svg viewBox="0 0 400 32" fill="none" stroke="#A48D78" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" preserveAspectRatio="xMidYMid meet">
+        <!-- Two-line strap rule with periodic octagram stars, matching
+             the strap weave of inspo9. The two parallel lines are the
+             strap, broken only by the stars. -->
+        <defs>
+          <g id="ostar_rule">
+            <!-- small octagram -->
+            <path d="M 10,0 L 3.83,-1.59 L 7.07,-7.07 L 1.59,-3.83 L 0,-10 L -1.59,-3.83 L -7.07,-7.07 L -3.83,-1.59 L -10,0 L -3.83,1.59 L -7.07,7.07 L -1.59,3.83 L 0,10 L 1.59,3.83 L 7.07,7.07 L 3.83,1.59 Z"/>
+          </g>
+        </defs>
+
+        <!-- parallel straps, broken where each star sits -->
+        <g>
+          <line x1="0"   y1="9"  x2="90"  y2="9"/>
+          <line x1="110" y1="9"  x2="190" y2="9"/>
+          <line x1="210" y1="9"  x2="290" y2="9"/>
+          <line x1="310" y1="9"  x2="400" y2="9"/>
+          <line x1="0"   y1="23" x2="90"  y2="23"/>
+          <line x1="110" y1="23" x2="190" y2="23"/>
+          <line x1="210" y1="23" x2="290" y2="23"/>
+          <line x1="310" y1="23" x2="400" y2="23"/>
+        </g>
+
+        <!-- three stars at 100, 200, 300 -->
+        <g transform="translate(100,16)"><use href="#ostar_rule"/></g>
+        <g transform="translate(200,16)">
+          <use href="#ostar_rule"/>
+          <circle cx="0" cy="0" r="2" fill="#A48D78"/>
+        </g>
+        <g transform="translate(300,16)"><use href="#ostar_rule"/></g>
+      </svg>
+    </div>
+    <div class="name">strap rule</div>
+    <div class="tok">section divider</div>
+  </div>
+
+</body></html>
