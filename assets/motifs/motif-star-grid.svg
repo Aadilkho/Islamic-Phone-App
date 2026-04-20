@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+  
+  <defs>
+    
+    <g id="star8">
+      
+      <path d="&#xA;        M 0,-48&#xA;        L 13.7,-13.7 L 48,0 L 13.7,13.7&#xA;        L 0,48 L -13.7,13.7 L -48,0 L -13.7,-13.7 Z"></path>
+      
+      <path d="M 0,-20 L 14.1,-14.1 L 20,0 L 14.1,14.1 L 0,20 L -14.1,14.1 L -20,0 L -14.1,-14.1 Z" opacity="0.55"></path>
+    </g>
+    
+    <g id="kite4">
+      <path d="M 0,-14 L 6,0 L 0,14 L -6,0 Z"></path>
+    </g>
+  </defs>
+
+  
+  <g opacity="0.95">
+    <use href="#star8" x="100" y="100"></use>
+    <use href="#star8" x="300" y="100"></use>
+    <use href="#star8" x="200" y="200"></use>
+    <use href="#star8" x="100" y="300"></use>
+    <use href="#star8" x="300" y="300"></use>
+
+    
+    
+    <g stroke-width="1.1">
+      <path d="M 113.7,113.7 L 148,100 L 186.3,113.7 L 200,148 L 186.3,186.3 L 148,200 L 113.7,186.3 L 100,148 Z" opacity="0.7"></path>
+      <path d="M 313.7,113.7 L 348,100 M 313.7,113.7 L 286.3,113.7 L 252,100 M 286.3,113.7 L 300,148 M 286.3,186.3 L 300,252 M 286.3,186.3 L 313.7,186.3 L 348,200" opacity="0.7"></path>
+      
+      <path d="M 113.7,313.7 L 148,300 L 186.3,313.7 L 200,348 M 186.3,313.7 L 200,252 M 113.7,286.3 L 100,252 M 113.7,286.3 L 148,300 M 113.7,286.3 L 100,252" opacity="0.6"></path>
+    </g>
+
+    
+    <use href="#kite4" x="200" y="100"></use>
+    <use href="#kite4" x="100" y="200"></use>
+    <use href="#kite4" x="300" y="200"></use>
+    <use href="#kite4" x="200" y="300"></use>
+
+    
+    <rect x="52" y="52" width="296" height="296" opacity="0.35"></rect>
+    <rect x="44" y="44" width="312" height="312" opacity="0.2"></rect>
+  </g>
+</svg>
