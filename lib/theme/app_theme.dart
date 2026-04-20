@@ -32,6 +32,10 @@ abstract final class AppTheme {
         onSecondary: t.fg1,
         error: t.destructive,
         onError: t.bg,
+        // ignore: deprecated_member_use
+        background: t.bg,
+        // ignore: deprecated_member_use
+        onBackground: t.fg1,
         surface: t.bgRaised,
         onSurface: t.fg1,
       ),

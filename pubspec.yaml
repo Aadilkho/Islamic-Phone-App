@@ -32,7 +32,7 @@ dependencies:
   sensors_plus: ^4.0.2
 
   # ── Worship logic ──────────────────────────────────────────
-  adhan_dart: ^2.0.0-nullsafety.2   # prayer time calculations
+  adhan_dart: ^1.2.0                 # prayer time calculations
 
   # ── Audio ──────────────────────────────────────────────────
   just_audio: ^0.9.38           # Quran recitation + azan

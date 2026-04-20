@@ -79,7 +79,7 @@ class _SakinaAppState extends State<SakinaApp> {
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: _themeController.materialMode,
-          localizationsDelegates: const <LocalizationsDelegate<Object>>[
+          localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,

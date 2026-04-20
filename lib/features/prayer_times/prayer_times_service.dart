@@ -44,23 +44,23 @@ class PrayerTimesService {
   ) {
     final adhan.CalculationParameters p = switch (m) {
       CalculationMethod.muslimWorldLeague =>
-        adhan.CalculationMethod.muslimWorldLeague(),
+        adhan.CalculationMethodParameters.muslimWorldLeague(),
       CalculationMethod.egyptian =>
-        adhan.CalculationMethod.egyptian(),
-      CalculationMethod.karachi => adhan.CalculationMethod.karachi(),
+        adhan.CalculationMethodParameters.egyptian(),
+      CalculationMethod.karachi => adhan.CalculationMethodParameters.karachi(),
       CalculationMethod.ummAlQura =>
-        adhan.CalculationMethod.ummAlQura(),
-      CalculationMethod.dubai => adhan.CalculationMethod.dubai(),
-      CalculationMethod.qatar => adhan.CalculationMethod.qatar(),
-      CalculationMethod.kuwait => adhan.CalculationMethod.kuwait(),
+        adhan.CalculationMethodParameters.ummAlQura(),
+      CalculationMethod.dubai => adhan.CalculationMethodParameters.dubai(),
+      CalculationMethod.qatar => adhan.CalculationMethodParameters.qatar(),
+      CalculationMethod.kuwait => adhan.CalculationMethodParameters.kuwait(),
       CalculationMethod.moonsightingCommittee =>
-        adhan.CalculationMethod.moonsightingCommittee(),
+        adhan.CalculationMethodParameters.moonsightingCommittee(),
       CalculationMethod.singapore =>
-        adhan.CalculationMethod.singapore(),
-      CalculationMethod.turkey => adhan.CalculationMethod.turkey(),
-      CalculationMethod.tehran => adhan.CalculationMethod.tehran(),
+        adhan.CalculationMethodParameters.singapore(),
+      CalculationMethod.turkey => adhan.CalculationMethodParameters.turkey(),
+      CalculationMethod.tehran => adhan.CalculationMethodParameters.tehran(),
       CalculationMethod.northAmerica =>
-        adhan.CalculationMethod.northAmerica(),
+        adhan.CalculationMethodParameters.northAmerica(),
     };
     p.madhab = switch (madhhab) {
       MadhhabSchool.shafi => adhan.Madhab.shafi,
