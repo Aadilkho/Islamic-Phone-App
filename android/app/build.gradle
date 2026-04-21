@@ -15,16 +15,15 @@ def flutterVersionName = localProperties.getProperty('flutter.versionName') ?: '
 
 android {
     namespace "com.sakina.app"
-    compileSdk 34
-    ndkVersion flutter.ndkVersion
+    compileSdkVersion 34
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
     }
 
     kotlinOptions {
-        jvmTarget = '17'
+        jvmTarget = '1.8'
     }
 
     sourceSets {
@@ -33,31 +32,17 @@ android {
 
     defaultConfig {
         applicationId "com.sakina.app"
-        minSdk 24              // Android 7.0 — covers compass sensor + modern crypto.
-        targetSdk 34
+        minSdkVersion 24
+        targetSdkVersion 34
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
     }
 
     buildTypes {
         release {
-            // Debug signing is a placeholder until a real key is configured.
             signingConfig signingConfigs.debug
-            minifyEnabled true
-            shrinkResources true
-        }
-    }
-
-    // Disable analytics-adjacent libs that Android Gradle Plugin sometimes
-    // pulls in transitively.
-    packagingOptions {
-        resources {
-            excludes += [
-                'META-INF/DEPENDENCIES',
-                'META-INF/LICENSE*',
-                'META-INF/NOTICE*',
-                'META-INF/*.version',
-            ]
+            minifyEnabled false
+            shrinkResources false
         }
     }
 }
