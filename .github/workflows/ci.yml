@@ -61,13 +61,49 @@ jobs:
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
       - name: Flutter build apk --debug
+        id: build_apk
+        continue-on-error: true
         run: flutter build apk --debug 2>&1 | tee build.log
 
-      - name: List build outputs
+      - name: Surface build error in summary
         if: always()
         run: |
-          echo '=== flutter-apk directory ==='
-          ls -la build/app/outputs/flutter-apk/ 2>&1 || echo '(missing)'
+          {
+            echo '## Build outcome'
+            echo ''
+            if [ -f build/app/outputs/flutter-apk/app-debug.apk ]; then
+              size=$(stat -c%s build/app/outputs/flutter-apk/app-debug.apk)
+              echo "APK built successfully (size: ${size} bytes)"
+            else
+              echo 'APK was NOT produced.'
+              echo ''
+              echo '### Last 120 lines of build.log'
+              echo ''
+              echo '```'
+              tail -n 120 build.log 2>&1 || echo '(build.log missing)'
+              echo '```'
+              echo ''
+              echo '### Last 60 lines of pub-get.log'
+              echo ''
+              echo '```'
+              tail -n 60 pub-get.log 2>&1 || echo '(pub-get.log missing)'
+              echo '```'
+              echo ''
+              echo '### Last 40 lines of analyze.log'
+              echo ''
+              echo '```'
+              tail -n 40 analyze.log 2>&1 || echo '(analyze.log missing)'
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail job if APK missing
+        if: always()
+        run: |
+          if [ ! -f build/app/outputs/flutter-apk/app-debug.apk ]; then
+            echo 'APK missing — see job summary for error tail.'
+            exit 1
+          fi
 
       - name: Upload logs
         if: always()
