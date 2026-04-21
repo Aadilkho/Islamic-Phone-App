@@ -5,7 +5,7 @@ version: 0.1.0+1
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
-  flutter: ">=3.19.0"
+  flutter: ">=3.22.0"
 
 dependencies:
   flutter:
@@ -14,39 +14,33 @@ dependencies:
     sdk: flutter
 
   # ── Routing ────────────────────────────────────────────────
-  # Pinned below 14.3.0 — that release bumped the min Flutter to 3.22.
-  go_router: '>=14.0.0 <14.3.0'
+  go_router: ^14.0.0
 
   # ── Design rendering ───────────────────────────────────────
-  # flutter_svg 2.1+ / google_fonts 6.3+ require Flutter >=3.22.
-  flutter_svg: '>=2.0.10 <2.1.0'    # motif SVGs from /design-system/assets/
-  google_fonts: '>=6.2.1 <6.3.0'    # Fraunces, Inter, Amiri, Reem Kufi
+  flutter_svg: ^2.0.10          # motif SVGs from /design-system/assets/
+  google_fonts: ^6.2.1          # Fraunces, Inter, Amiri, Reem Kufi (bundled at build)
 
   # ── Local data ─────────────────────────────────────────────
-  # drift 2.21+ wants Dart 3.4; sqlite3_flutter_libs 0.5.28+ wants Flutter 3.22.
-  drift: '>=2.18.0 <2.21.0'         # typed SQLite
-  sqlite3_flutter_libs: '>=0.5.22 <0.5.28'
-  path_provider: '>=2.1.3 <2.1.5'   # 2.1.5 needs Flutter 3.22
-  shared_preferences: ^2.2.3        # small k/v prefs (theme, locale, reminders)
+  drift: ^2.18.0                # typed SQLite
+  sqlite3_flutter_libs: ^0.5.22
+  path_provider: ^2.1.3
+  shared_preferences: ^2.2.3    # small k/v prefs (theme, locale, reminders)
 
   # ── Device / sensors ───────────────────────────────────────
   flutter_compass: ^0.8.0
-  geolocator: '>=12.0.0 <13.0.0'    # 13.x needs Flutter 3.22
-  sensors_plus: '>=4.0.2 <5.0.0'
+  geolocator: ^12.0.0           # location for qiblah bearing + salah times
+  sensors_plus: ^4.0.2
 
   # ── Worship logic ──────────────────────────────────────────
-  adhan_dart: ^1.2.0                # prayer time calculations
+  adhan_dart: ^1.2.0                 # prayer time calculations
 
   # ── Audio ──────────────────────────────────────────────────
-  just_audio: '>=0.9.38 <0.10.0'    # Quran recitation + azan
-  audio_session: '>=0.1.19 <0.2.0'
+  just_audio: ^0.9.38           # Quran recitation + azan
+  audio_session: ^0.1.19
 
   # ── Notifications ──────────────────────────────────────────
-  flutter_local_notifications: '>=17.1.2 <18.0.0'
+  flutter_local_notifications: ^17.1.2
   timezone: ^0.9.3
-
-  # ── Haptics (tasbih tap) ───────────────────────────────────
-  # Flutter's HapticFeedback is enough — no plugin needed.
 
   # ── Utils ──────────────────────────────────────────────────
   intl: ^0.18.1
@@ -56,8 +50,8 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
-  drift_dev: '>=2.18.0 <2.21.0'
-  build_runner: '>=2.4.9 <2.5.0'
+  drift_dev: ^2.18.0
+  build_runner: ^2.4.9
 
 flutter:
   uses-material-design: true
