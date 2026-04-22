@@ -80,10 +80,8 @@ class LocationService {
     }
 
     final Position position = await Geolocator.getCurrentPosition(
-      locationSettings: LocationSettings(
-        accuracy: LocationAccuracy.medium,
-        timeLimit: timeout,
-      ),
+      desiredAccuracy: LocationAccuracy.medium,
+      timeLimit: timeout,
     );
 
     final UserLocation loc = UserLocation(
