@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/app_routes.dart';
+import 'services/sakina_services.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_mode_controller.dart';
 import 'widgets/shell/app_shell.dart';
@@ -14,7 +15,9 @@ import 'screens/quran_screen.dart';
 import 'screens/habits_screen.dart';
 
 class SakinaApp extends StatefulWidget {
-  const SakinaApp({super.key});
+  const SakinaApp({required this.services, super.key});
+
+  final SakinaServices services;
 
   @override
   State<SakinaApp> createState() => _SakinaAppState();
@@ -70,27 +73,30 @@ class _SakinaAppState extends State<SakinaApp> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _themeController,
-      builder: (BuildContext context, _) {
-        return MaterialApp.router(
-          title: 'Sakīna',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          themeMode: _themeController.materialMode,
-          localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          supportedLocales: const <Locale>[
-            Locale('en'),
-            Locale('ar'),
-          ],
-          routerConfig: _router,
-        );
-      },
+    return SakinaServicesScope(
+      services: widget.services,
+      child: AnimatedBuilder(
+        animation: _themeController,
+        builder: (BuildContext context, _) {
+          return MaterialApp.router(
+            title: 'Sakīna',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            themeMode: _themeController.materialMode,
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: const <Locale>[
+              Locale('en'),
+              Locale('ar'),
+            ],
+            routerConfig: _router,
+          );
+        },
+      ),
     );
   }
 }

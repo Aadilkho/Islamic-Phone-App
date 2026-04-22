@@ -45,6 +45,7 @@ dependencies:
   # ── Utils ──────────────────────────────────────────────────
   intl: ^0.19.0
   collection: ^1.18.0
+  path: ^1.9.0                  # joining file paths for sqlite db
 
 dev_dependencies:
   flutter_test:

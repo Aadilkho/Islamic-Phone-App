@@ -1,0 +1,73 @@
+import 'package:flutter/widgets.dart';
+
+import '../data/database.dart';
+import 'location_service.dart';
+
+/// Tiny service locator, surfaced via [InheritedWidget] so any descendant
+/// can grab `SakinaServices.of(context).db` without a 3rd-party DI library.
+///
+/// Kept deliberately small — the app has <10 services and we'd rather read
+/// them as properties on one object than wire up get_it.
+class SakinaServices {
+  const SakinaServices({
+    required this.db,
+    required this.location,
+  });
+
+  final SakinaDatabase db;
+  final LocationService location;
+
+  /// Async factory — opens the DB connection and constructs service
+  /// singletons. Call once from `main()` before `runApp`.
+  static Future<SakinaServices> init() async {
+    return SakinaServices(
+      db: SakinaDatabase(),
+      location: LocationService(),
+    );
+  }
+
+  Future<void> dispose() async {
+    await db.close();
+  }
+
+  /// Retrieve the service bundle from the widget tree. Throws if no
+  /// [SakinaServicesScope] is found above — that indicates the widget was
+  /// built outside `SakinaApp`.
+  static SakinaServices of(BuildContext context) {
+    final _SakinaServicesScope? scope = context
+        .dependOnInheritedWidgetOfExactType<_SakinaServicesScope>();
+    assert(scope != null, 'SakinaServices not found in widget tree');
+    return scope!.services;
+  }
+}
+
+/// Host the services at the root of the widget tree. Use this, not
+/// `SakinaServices` directly, when wrapping your app.
+class SakinaServicesScope extends StatelessWidget {
+  const SakinaServicesScope({
+    required this.services,
+    required this.child,
+    super.key,
+  });
+
+  final SakinaServices services;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return _SakinaServicesScope(services: services, child: child);
+  }
+}
+
+class _SakinaServicesScope extends InheritedWidget {
+  const _SakinaServicesScope({
+    required this.services,
+    required super.child,
+  });
+
+  final SakinaServices services;
+
+  @override
+  bool updateShouldNotify(_SakinaServicesScope oldWidget) =>
+      !identical(oldWidget.services, services);
+}
