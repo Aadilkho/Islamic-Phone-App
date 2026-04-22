@@ -25,10 +25,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # Flutter 3.24.5 ships with Gradle 8.7 and AGP 8.3 support.
+      # Flutter 3.27.4 exposes the android.flutter.compileSdkVersion extension
+      # that geolocator_android 4.6.2+ relies on. Earlier Flutter versions
+      # fail with "Could not get unknown property 'flutter' for extension 'android'".
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.5'
+          flutter-version: '3.27.4'
           channel: stable
           cache: true
 
