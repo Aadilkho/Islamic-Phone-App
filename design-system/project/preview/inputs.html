@@ -1,0 +1,33 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Inputs & Toggles</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  html,body { margin:0; background:#FAF9F6; font-family:'Inter', sans-serif; }
+  body { width:700px; padding:28px 32px; box-sizing:border-box; color:#2B2420; display:flex; flex-direction:column; gap:14px; }
+  .row { display:flex; gap: 14px; align-items:center; }
+  .lab { font-size:11px; color:#A48D78; width: 80px; letter-spacing:0.02em; }
+  /* toggle */
+  .toggle { position:relative; width: 44px; height: 24px; background:#E6DAC8; border-radius:999px; transition: background 150ms cubic-bezier(.22,.61,.36,1); cursor:pointer; }
+  .toggle.on { background:#2F6E6B; }
+  .knob { position:absolute; top:2px; left:2px; width:20px; height:20px; background:#FAF9F6; border-radius:999px; box-shadow:0 1px 2px rgba(43,36,32,0.14); transition: transform 150ms cubic-bezier(.22,.61,.36,1); }
+  .toggle.on .knob { transform: translateX(20px); }
+  /* chip */
+  .chip { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:8px; font-size:13px; background:#F4F1EA; color:#5C4A3D; border:1px solid rgba(164,141,120,0.22); }
+  .chip.active { background:#2B2420; color:#F0E8DC; border-color:#2B2420; }
+</style>
+</head><body>
+  <div class="row"><div class="lab">input</div>
+    <input class="input" placeholder="Search duʿāʾ or surah" style="flex:1"/>
+  </div>
+  <div class="row"><div class="lab">toggle</div>
+    <div class="toggle on"><div class="knob"></div></div>
+    <span style="font-size:14px; color:#5C4A3D">Show translation</span>
+    <div class="toggle" style="margin-left:20px"><div class="knob"></div></div>
+    <span style="font-size:14px; color:#5C4A3D">Haptic on tap</span>
+  </div>
+  <div class="row"><div class="lab">chips</div>
+    <span class="chip active">Subḥān Allāh</span>
+    <span class="chip">Alḥamdulillāh</span>
+    <span class="chip">Allāhu akbar</span>
+  </div>
+</body></html>

@@ -1,0 +1,30 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - "build/**"
+
+linter:
+  rules:
+    # Keep widgets small and composable — mirrors the "one idea per card"
+    # principle from the design README.
+    avoid_print: true
+    prefer_const_constructors: true
+    prefer_const_declarations: true
+    prefer_const_literals_to_create_immutables: true
+    prefer_final_fields: true
+    prefer_final_locals: true
+    prefer_single_quotes: true
+    require_trailing_commas: true
+    sort_child_properties_last: true
+    use_key_in_widget_constructors: true
+
+    # Explicit about types at API boundaries.
+    always_declare_return_types: true
+    type_annotate_public_apis: true
+
+    # Catches hex colours hiding in widget code — every colour MUST come
+    # from SakinaTokens. flutter_lints doesn't ship a ban-literal rule so
+    # this is enforced via code review + grep (see scripts/check_theme.sh).

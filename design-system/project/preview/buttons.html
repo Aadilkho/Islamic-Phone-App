@@ -1,0 +1,26 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Buttons</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  html,body { margin:0; background:#FAF9F6; font-family:'Inter', sans-serif; }
+  body { width:700px; padding:28px 32px; box-sizing:border-box; color:#2B2420; display:flex; flex-direction:column; gap:14px; }
+  .row { display:flex; gap:12px; align-items:center; }
+  .lab { font-size:11px; color:#A48D78; width:80px; letter-spacing:0.02em; }
+</style>
+</head><body>
+  <div class="row"><div class="lab">primary</div>
+    <button class="btn btn-primary">Begin tasbih</button>
+    <button class="btn btn-primary" style="opacity:0.5; cursor:not-allowed">Begin tasbih</button>
+  </div>
+  <div class="row"><div class="lab">secondary</div>
+    <button class="btn btn-secondary">Change dhikr</button>
+    <button class="btn btn-secondary">Reset counter</button>
+  </div>
+  <div class="row"><div class="lab">ghost</div>
+    <button class="btn btn-ghost">Skip</button>
+    <button class="btn btn-ghost">More</button>
+  </div>
+  <div class="row"><div class="lab">destructive</div>
+    <button class="btn btn-destructive">Delete bookmark</button>
+  </div>
+</body></html>

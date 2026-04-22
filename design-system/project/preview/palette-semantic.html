@@ -1,0 +1,34 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Palette — Semantic</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  html,body { margin:0; background:#FAF9F6; font-family: var(--font-ui); }
+  body { width:700px; padding:28px 32px; box-sizing:border-box; }
+  .ramp { display:grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .sw { aspect-ratio: 1 / 1; border-radius: 10px; display:flex; flex-direction:column; justify-content:space-between; padding:14px; box-sizing:border-box; color:#F0E8DC; }
+  .sw .role { font-size:11px; opacity:0.8; }
+  .sw .name { font-size: 13px; font-weight: 500; margin-top: 2px; }
+  .sw .hex { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size:10px; opacity:0.75; }
+  .note { margin-top: 14px; font-size: 12px; color: #A48D78; }
+</style>
+</head><body>
+  <div class="ramp">
+    <div class="sw" style="background:#7A8450">
+      <div class="role">success</div>
+      <div><div class="name">Olive</div><div class="hex">#7A8450</div></div>
+    </div>
+    <div class="sw" style="background:#B07A4A">
+      <div class="role">warning</div>
+      <div><div class="name">Clay</div><div class="hex">#B07A4A</div></div>
+    </div>
+    <div class="sw" style="background:#8C3B2A">
+      <div class="role">destructive only</div>
+      <div><div class="name">Pomegranate</div><div class="hex">#8C3B2A</div></div>
+    </div>
+    <div class="sw" style="background:#F4F1EA; color:#5C4A3D">
+      <div class="role">info · surface</div>
+      <div><div class="name" style="color:#2B2420">Porcelain Mist</div><div class="hex">#F4F1EA</div></div>
+    </div>
+  </div>
+  <div class="note">Semantic colours are desaturated to fit the earthy palette — no stock Material red/green/yellow. Pomegranate is reserved for destructive actions, never for generic "error."</div>
+</body></html>

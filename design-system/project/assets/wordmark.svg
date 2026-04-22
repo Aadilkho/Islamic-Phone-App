@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 72">
+  
+  
+  <g transform="translate(0, 50)">
+    <text class="w" x="0" y="0">Sak</text>
+    
+    <text class="w" x="74" y="0">ī</text>
+    <text class="w" x="88" y="0">na</text>
+  </g>
+  
+  <g transform="translate(150, 36)" fill="currentColor" opacity="0.85">
+    <path d="M0,-7 L2,-2 L7,0 L2,2 L0,7 L-2,2 L-7,0 L-2,-2 Z"></path>
+  </g>
+</svg>

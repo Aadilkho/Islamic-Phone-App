@@ -1,0 +1,287 @@
+/* ============================================================
+   Sakīna — Design Tokens
+   Colour · Type · Spacing · Radii · Shadow · Motion
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=Amiri:ital,wght@0,400;0,700;1,400&family=Reem+Kufi:wght@400;500;600&display=swap');
+
+:root {
+  /* ---------- PALETTE (from uploads/colour-palet.jpg) ---------- */
+  --desert-rock:     #A48D78;
+  --soft-sandstone:  #CBB9A4;
+  --creamed-oat:     #E6DAC8;
+  --porcelain-mist:  #F4F1EA;
+  --feather-white:   #FAF9F6;
+
+  /* ---------- INK ---------- */
+  --midnight-clay:   #2B2420;   /* headings / primary */
+  --ink:             #5C4A3D;   /* body */
+  --warm-midnight:   #1A1512;   /* dark-mode ground */
+
+  /* ---------- ACCENTS ---------- */
+  --persian-teal:    #2F6E6B;   /* primary accent (sparingly) */
+  --persian-teal-2:  #3B8985;   /* hover / active */
+  --saffron:         #C8953D;   /* secondary accent / gilded ornament */
+  --saffron-2:       #B07F2C;
+  --pomegranate:     #8C3B2A;   /* destructive only */
+  --olive:           #7A8450;   /* success (desaturated) */
+  --clay:            #B07A4A;   /* warning (baked clay, not yellow) */
+  --parchment:       #EFE3C8;   /* Quran sepia ground */
+
+  /* ---------- SEMANTIC SURFACES (light) ---------- */
+  --bg:              var(--feather-white);
+  --bg-raised:       var(--porcelain-mist);
+  --bg-sunken:       var(--creamed-oat);
+  --bg-quran:        var(--parchment);
+
+  --fg-1:            var(--midnight-clay);
+  --fg-2:            var(--ink);
+  --fg-3:            var(--desert-rock);
+  --fg-muted:        var(--soft-sandstone);
+
+  --accent:          var(--persian-teal);
+  --accent-hover:    var(--persian-teal-2);
+  --highlight:       var(--saffron);
+  --destructive:     var(--pomegranate);
+  --success:         var(--olive);
+  --warning:         var(--clay);
+
+  --divider:         rgba(164, 141, 120, 0.22);   /* desert-rock @ 22% */
+  --hairline:        rgba(164, 141, 120, 0.14);
+  --overlay-scrim:   rgba(43, 36, 32, 0.40);
+
+  /* ---------- TYPE ---------- */
+  --font-display:    'Fraunces', 'Times New Roman', serif;
+  --font-ui:         'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  --font-arabic:     'Amiri', 'Noto Naskh Arabic', 'Traditional Arabic', serif;
+  --font-arabic-display: 'Reem Kufi', 'Amiri', serif;
+  --font-numeric:    'Fraunces', 'Inter', serif;   /* the tasbih digit */
+
+  /* Type scale */
+  --fs-12: 0.75rem;    /* 12 — micro labels, captions */
+  --fs-14: 0.875rem;   /* 14 — meta, nav labels */
+  --fs-16: 1rem;       /* 16 — body default */
+  --fs-18: 1.125rem;   /* 18 — comfortable read, Quran translation */
+  --fs-22: 1.375rem;   /* 22 — card title */
+  --fs-28: 1.75rem;    /* 28 — section heading */
+  --fs-36: 2.25rem;    /* 36 — screen title */
+  --fs-56: 3.5rem;     /* 56 — countdown, prayer time */
+  --fs-88: 5.5rem;     /* 88 — compass bearing */
+  --fs-128: 8rem;      /* 128 — tasbih counter */
+
+  /* Weight — used sparingly. Hierarchy = size, not weight. */
+  --fw-regular: 400;
+  --fw-medium:  500;
+  --fw-semi:    600;
+
+  /* Line height */
+  --lh-tight:   1.15;   /* display */
+  --lh-snug:    1.35;   /* headings */
+  --lh-normal:  1.55;   /* body */
+  --lh-loose:   1.9;    /* Quran Arabic */
+
+  /* Tracking */
+  --tr-tight:   -0.015em;
+  --tr-normal:  0;
+  --tr-arabic:  0;
+
+  /* ---------- SPACING (rhythm of 4) ---------- */
+  --sp-1:  4px;
+  --sp-2:  8px;
+  --sp-3:  12px;
+  --sp-4:  16px;
+  --sp-5:  20px;
+  --sp-6:  24px;
+  --sp-8:  32px;
+  --sp-10: 48px;
+  --sp-12: 64px;
+  --sp-16: 96px;
+
+  /* ---------- RADII ---------- */
+  --radius-sm:   8px;    /* chips, toggles, small buttons */
+  --radius-md:   14px;   /* cards, buttons */
+  --radius-lg:   22px;   /* sheets, tasbih button */
+  --radius-xl:   32px;   /* big centred panels */
+  --radius-pill: 999px;  /* current-prayer pill only */
+
+  /* ---------- SHADOW ---------- */
+  --shadow-whisper: 0 1px 2px rgba(43, 36, 32, 0.04), 0 8px 24px -12px rgba(43, 36, 32, 0.08);
+  --shadow-lift:    0 2px 4px rgba(43, 36, 32, 0.06), 0 16px 40px -18px rgba(43, 36, 32, 0.14);
+  --shadow-inset:   inset 0 0 0 1px var(--divider);
+
+  /* ---------- BORDERS ---------- */
+  --border-hairline: 1px solid var(--hairline);
+  --border-divider:  1px solid var(--divider);
+
+  /* ---------- MOTION ---------- */
+  --ease-settle: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-fast:    150ms;
+  --dur-base:    240ms;
+  --dur-slow:    360ms;
+
+  /* ---------- FOCUS ---------- */
+  --ring: 0 0 0 3px rgba(47, 110, 107, 0.28);   /* teal @ 28% */
+
+  /* ---------- BLUR (used exactly once — bottom nav) ---------- */
+  --blur-nav: saturate(140%) blur(20px);
+}
+
+/* ============================================================
+   DARK MODE — Warm, not cold. Black is a deep clay, not gunmetal.
+   ============================================================ */
+:root[data-theme="dark"], :root.dark {
+  --bg:            var(--warm-midnight);
+  --bg-raised:     #221C18;
+  --bg-sunken:     #0F0B09;
+  --bg-quran:      #1E1813;
+
+  --fg-1:          #F0E8DC;   /* warm cream on warm black */
+  --fg-2:          #CDBFAE;
+  --fg-3:          #958572;
+  --fg-muted:      #6E6356;
+
+  --accent:        #5FB0AC;   /* teal lifted for contrast */
+  --accent-hover:  #7CC4C1;
+  --highlight:     #E0B05C;
+
+  --divider:       rgba(240, 232, 220, 0.10);
+  --hairline:      rgba(240, 232, 220, 0.06);
+  --overlay-scrim: rgba(0, 0, 0, 0.55);
+
+  --shadow-whisper: 0 1px 2px rgba(0,0,0,0.30), 0 8px 24px -12px rgba(0,0,0,0.55);
+  --shadow-lift:    0 2px 6px rgba(0,0,0,0.40), 0 16px 40px -18px rgba(0,0,0,0.70);
+}
+
+/* ============================================================
+   BASE TYPOGRAPHY
+   ============================================================ */
+html { font-size: 16px; }
+
+body {
+  font-family: var(--font-ui);
+  font-size: var(--fs-16);
+  font-weight: var(--fw-regular);
+  line-height: var(--lh-normal);
+  color: var(--fg-2);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "kern", "liga", "calt";
+}
+
+h1, h2, h3, h4, h5 {
+  font-family: var(--font-display);
+  color: var(--fg-1);
+  font-weight: var(--fw-regular);
+  letter-spacing: var(--tr-tight);
+  line-height: var(--lh-snug);
+  margin: 0;
+  text-wrap: balance;
+}
+h1 { font-size: var(--fs-36); font-variation-settings: "opsz" 96; }
+h2 { font-size: var(--fs-28); font-variation-settings: "opsz" 48; }
+h3 { font-size: var(--fs-22); font-variation-settings: "opsz" 24; }
+h4 { font-size: var(--fs-18); font-family: var(--font-ui); font-weight: var(--fw-medium); letter-spacing: 0; }
+h5 { font-size: var(--fs-14); font-family: var(--font-ui); font-weight: var(--fw-medium); color: var(--fg-3); letter-spacing: 0.02em; }
+
+p { margin: 0 0 1em; text-wrap: pretty; color: var(--fg-2); }
+small, .meta { font-size: var(--fs-14); color: var(--fg-3); }
+.eyebrow { font-size: var(--fs-12); color: var(--fg-3); font-weight: var(--fw-medium); letter-spacing: 0.02em; }
+
+.display {
+  font-family: var(--font-display);
+  font-size: var(--fs-56);
+  line-height: var(--lh-tight);
+  letter-spacing: -0.02em;
+  font-variation-settings: "opsz" 144;
+  color: var(--fg-1);
+}
+
+/* Arabic — always RTL, looser leading */
+.arabic {
+  font-family: var(--font-arabic);
+  direction: rtl;
+  line-height: var(--lh-loose);
+  font-size: var(--fs-28);
+  color: var(--fg-1);
+}
+.arabic-display {
+  font-family: var(--font-arabic-display);
+  direction: rtl;
+  line-height: 1.3;
+  color: var(--fg-1);
+}
+
+/* The tasbih digit */
+.tasbih-digit {
+  font-family: var(--font-numeric);
+  font-size: var(--fs-128);
+  line-height: 1;
+  font-weight: var(--fw-regular);
+  font-variation-settings: "opsz" 144;
+  color: var(--fg-1);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+
+/* ============================================================
+   UTILITY CLASSES — used by preview cards and UI kit
+   ============================================================ */
+.surface      { background: var(--bg-raised); border-radius: var(--radius-md); border: var(--border-hairline); }
+.surface-lift { background: var(--bg-raised); border-radius: var(--radius-md); box-shadow: var(--shadow-whisper); }
+
+.hairline     { height: 1px; background: var(--divider); border: 0; margin: 0; }
+
+.pill-now {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px;
+  background: var(--accent); color: #F0E8DC;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-12); font-weight: var(--fw-medium);
+  letter-spacing: 0.02em;
+}
+
+/* Buttons */
+.btn {
+  font-family: var(--font-ui);
+  font-size: var(--fs-16); font-weight: var(--fw-medium);
+  padding: 12px 20px;
+  border-radius: var(--radius-md);
+  border: 0; cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-settle),
+              background var(--dur-fast) var(--ease-settle),
+              box-shadow var(--dur-fast) var(--ease-settle);
+}
+.btn:active { transform: scale(0.98); }
+.btn:focus-visible { outline: none; box-shadow: var(--ring); }
+
+.btn-primary  { background: var(--accent); color: var(--feather-white); }
+.btn-primary:hover { background: var(--accent-hover); }
+
+.btn-secondary {
+  background: transparent; color: var(--fg-1);
+  box-shadow: inset 0 0 0 1px var(--divider);
+}
+.btn-secondary:hover { background: var(--bg-raised); }
+
+.btn-ghost    { background: transparent; color: var(--fg-2); }
+.btn-ghost:hover { background: var(--bg-raised); }
+
+.btn-destructive { background: transparent; color: var(--destructive); box-shadow: inset 0 0 0 1px rgba(140,59,42,0.24); }
+.btn-destructive:hover { background: rgba(140,59,42,0.08); }
+
+/* Inputs */
+.input {
+  font-family: var(--font-ui);
+  font-size: var(--fs-16);
+  padding: 12px 14px;
+  background: var(--bg);
+  color: var(--fg-1);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-md);
+  outline: none;
+  transition: border-color var(--dur-fast) var(--ease-settle),
+              box-shadow var(--dur-fast) var(--ease-settle);
+}
+.input::placeholder { color: var(--fg-3); }
+.input:focus { border-color: var(--accent); box-shadow: var(--ring); }

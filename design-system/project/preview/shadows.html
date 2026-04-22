@@ -1,0 +1,18 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Shadows</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  html,body { margin:0; background:#F4F1EA; font-family:'Inter', sans-serif; }
+  body { width:700px; padding:40px 32px; box-sizing:border-box; color:#2B2420; display:flex; gap:22px; }
+  .card { width: 180px; height: 110px; background:#FAF9F6; border-radius: 14px; padding: 14px; box-sizing:border-box; display:flex; flex-direction:column; justify-content:space-between; }
+  .name { font-size: 13px; font-weight: 500; color:#2B2420; }
+  .tok  { font-family: ui-monospace, Menlo, monospace; font-size: 10px; color:#A48D78; }
+  .w  { box-shadow: 0 1px 2px rgba(43,36,32,0.04), 0 8px 24px -12px rgba(43,36,32,0.08); }
+  .l  { box-shadow: 0 2px 4px rgba(43,36,32,0.06), 0 16px 40px -18px rgba(43,36,32,0.14); }
+  .i  { box-shadow: inset 0 0 0 1px rgba(164,141,120,0.22); }
+</style>
+</head><body>
+  <div class="card w"><div class="name">whisper</div><div class="tok">default card lift</div></div>
+  <div class="card l"><div class="name">lift</div><div class="tok">active · sheet · modal</div></div>
+  <div class="card i"><div class="name">inset</div><div class="tok">hairline edge only</div></div>
+</body></html>

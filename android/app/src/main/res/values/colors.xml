@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Only the two colours needed for the native launch screen live here.
+  The Flutter app owns every other colour via lib/theme/tokens.dart.
+  Do NOT add more colours here — it splinters the source of truth.
+-->
+<resources>
+    <color name="feather_white">#FAF9F6</color>
+    <color name="warm_midnight">#1A1512</color>
+</resources>

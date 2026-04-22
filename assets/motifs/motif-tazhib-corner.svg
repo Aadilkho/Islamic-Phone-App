@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+  
+  <g opacity="0.95">
+    
+    <path d="M 0,220 L 0,40 Q 0,20 20,20 L 200,20 Q 220,20 220,40 L 220,0" opacity="0.45"></path>
+
+    
+    <path d="M 10,220 C 30,150 70,130 120,110 C 160,95 200,75 225,40"></path>
+    
+    <path d="M 10,200 C 40,165 55,140 85,130 C 120,120 155,100 190,70" opacity="0.75"></path>
+    
+    <path d="M 10,180 C 30,160 45,155 70,150" opacity="0.55"></path>
+
+    
+    
+    <g transform="translate(55,185) rotate(-45)">
+      <path d="M 0,0 C -6,-8 -14,-8 -14,0 C -14,6 -7,10 0,8 C 7,10 14,6 14,0 C 14,-8 6,-8 0,0 Z"></path>
+      <path d="M 0,0 L 0,-12 M -6,-3 L -10,-8 M 6,-3 L 10,-8" opacity="0.7"></path>
+    </g>
+    
+    <g transform="translate(110,130) rotate(-30)">
+      <path d="M 0,0 C -7,-10 -18,-10 -18,0 C -18,8 -9,12 0,10 C 9,12 18,8 18,0 C 18,-10 7,-10 0,0 Z"></path>
+      <path d="M 0,0 L 0,-14 M -8,-4 L -13,-10 M 8,-4 L 13,-10" opacity="0.7"></path>
+    </g>
+    
+    <g transform="translate(180,80) rotate(-20)">
+      <path d="M 0,0 C -6,-8 -14,-8 -14,0 C -14,6 -7,10 0,8 C 7,10 14,6 14,0 C 14,-8 6,-8 0,0 Z"></path>
+      <path d="M 0,0 L 0,-12" opacity="0.7"></path>
+    </g>
+
+    
+    <path d="M 35,210 q 6,-10 14,-6 q 6,4 2,12 q -4,6 -10,2" opacity="0.75"></path>
+    <path d="M 80,160 q 7,-8 14,-2 q 4,6 -2,12 q -6,4 -10,-2" opacity="0.75"></path>
+    <path d="M 140,108 q 7,-9 14,-2 q 4,6 -2,12 q -7,3 -10,-3" opacity="0.75"></path>
+    <path d="M 200,58 q 7,-8 13,-2 q 4,5 -2,10 q -5,3 -9,-2" opacity="0.75"></path>
+
+    
+    <circle cx="28" cy="175" r="2" fill="currentColor"></circle>
+    <circle cx="95" cy="135" r="2" fill="currentColor"></circle>
+    <circle cx="160" cy="92" r="2" fill="currentColor"></circle>
+    <circle cx="218" cy="48" r="2" fill="currentColor"></circle>
+  </g>
+</svg>

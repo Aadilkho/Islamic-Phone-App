@@ -1,0 +1,12 @@
+{
+  "_note": "The 99 Names of Allah (Al-Asmāʾ al-Ḥusnā). Source: commonly-recited list (see Tirmidhī 3507). Keep the schema stable — screens bind to `arabic`, `transliteration`, `meaning`. This file is bundled with the APK and never fetched at runtime. Add more metadata (root, notes) by extending the schema backwards-compatibly.",
+  "_schema_version": 1,
+  "names": [
+    { "n": 1, "arabic": "الرَّحْمَٰن", "transliteration": "Ar-Raḥmān", "meaning": "The Most Merciful" },
+    { "n": 2, "arabic": "الرَّحِيم", "transliteration": "Ar-Raḥīm", "meaning": "The Bestower of Mercy" },
+    { "n": 3, "arabic": "الْمَلِك", "transliteration": "Al-Malik", "meaning": "The King, the Sovereign" },
+    { "n": 4, "arabic": "الْقُدُّوس", "transliteration": "Al-Quddūs", "meaning": "The Holy, the Pure" },
+    { "n": 5, "arabic": "السَّلَام", "transliteration": "As-Salām", "meaning": "The Peace, the Source of Peace" }
+  ],
+  "_todo": "Complete to 99 — full list lands in Phase 2 content commit. The first five are included now so the reader screen has something to bind against when it is wired up."
+}

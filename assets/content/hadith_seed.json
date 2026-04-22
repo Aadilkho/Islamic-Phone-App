@@ -1,0 +1,27 @@
+{
+  "_note": "Daily-hadith rotation seed. The home screen selects day-of-year % len(hadiths) so the rotation is deterministic and offline. Full collection lands in a Phase 2 commit sourcing from 40 Nawawi / Riyāḍ aṣ-Ṣāliḥīn.",
+  "_schema_version": 1,
+  "hadiths": [
+    {
+      "id": "intentions",
+      "arabic": "إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ",
+      "translation": "Actions are but by intentions.",
+      "reference": "Bukhārī 1, Muslim 1907 (Nawawi 40 #1)",
+      "narrator": "ʿUmar ibn al-Khaṭṭāb"
+    },
+    {
+      "id": "neighbor",
+      "arabic": "لاَ يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ",
+      "translation": "None of you truly believes until he loves for his brother what he loves for himself.",
+      "reference": "Bukhārī 13, Muslim 45 (Nawawi 40 #13)",
+      "narrator": "Anas ibn Mālik"
+    },
+    {
+      "id": "gentle-speech",
+      "arabic": "مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ",
+      "translation": "Whoever believes in Allah and the Last Day, let him speak good — or remain silent.",
+      "reference": "Bukhārī 6018, Muslim 47 (Nawawi 40 #15)",
+      "narrator": "Abū Hurayra"
+    }
+  ]
+}

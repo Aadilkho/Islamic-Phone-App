@@ -1,0 +1,28 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Palette — Accents</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  html,body { margin:0; background:#FAF9F6; font-family: var(--font-ui); }
+  body { width:700px; padding:28px 32px; box-sizing:border-box; }
+  .ramp { display:grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .sw { aspect-ratio: 1 / 0.9; border-radius: 10px; display:flex; flex-direction:column; justify-content:space-between; padding:14px 16px; box-sizing:border-box; color:#F0E8DC; }
+  .sw .role { font-size:11px; opacity:0.75; letter-spacing: 0.02em; }
+  .sw .name { font-size: 14px; font-weight: 500; }
+  .sw .hex { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size:10px; opacity:0.75; }
+</style>
+</head><body>
+  <div class="ramp">
+    <div class="sw" style="background:#2F6E6B">
+      <div class="role">primary accent · current prayer · CTA</div>
+      <div><div class="name">Persian Teal</div><div class="hex">#2F6E6B</div></div>
+    </div>
+    <div class="sw" style="background:#C8953D">
+      <div class="role">secondary · highlights · gilded ornament</div>
+      <div><div class="name">Saffron</div><div class="hex">#C8953D</div></div>
+    </div>
+    <div class="sw" style="background:#EFE3C8; color:#5C4A3D">
+      <div class="role">Quran sepia ground</div>
+      <div><div class="name" style="color:#2B2420">Parchment</div><div class="hex">#EFE3C8</div></div>
+    </div>
+  </div>
+</body></html>

@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'claude/**'
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Flutter 3.27.4 exposes the android.flutter.compileSdkVersion extension
+      # that geolocator_android 4.6.2+ relies on. Earlier Flutter versions
+      # fail with "Could not get unknown property 'flutter' for extension 'android'".
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: stable
+          cache: true
+
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Flutter pub get
+        run: flutter pub get -v 2>&1 | tee pub-get.log
+
+      - name: Flutter analyze (non-fatal)
+        continue-on-error: true
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee analyze.log
+
+      - name: Flutter test (non-fatal)
+        continue-on-error: true
+        run: flutter test --reporter expanded 2>&1 | tee test.log
+
+      - name: Accept Android SDK licences
+        run: yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses || true
+        env:
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
+      - name: Flutter build apk --debug
+        id: build_apk
+        continue-on-error: true
+        run: flutter build apk --debug 2>&1 | tee build.log
+
+      - name: Surface build error in summary
+        if: always()
+        run: |
+          {
+            echo '## Build outcome'
+            echo ''
+            if [ -f build/app/outputs/flutter-apk/app-debug.apk ]; then
+              size=$(stat -c%s build/app/outputs/flutter-apk/app-debug.apk)
+              echo "APK built successfully (size: ${size} bytes)"
+            else
+              echo 'APK was NOT produced.'
+              echo ''
+              echo '### Last 120 lines of build.log'
+              echo ''
+              echo '```'
+              tail -n 120 build.log 2>&1 || echo '(build.log missing)'
+              echo '```'
+              echo ''
+              echo '### Last 60 lines of pub-get.log'
+              echo ''
+              echo '```'
+              tail -n 60 pub-get.log 2>&1 || echo '(pub-get.log missing)'
+              echo '```'
+              echo ''
+              echo '### Last 40 lines of analyze.log'
+              echo ''
+              echo '```'
+              tail -n 40 analyze.log 2>&1 || echo '(analyze.log missing)'
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail job if APK missing
+        if: always()
+        run: |
+          if [ ! -f build/app/outputs/flutter-apk/app-debug.apk ]; then
+            echo 'APK missing — see job summary for error tail.'
+            exit 1
+          fi
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ github.sha }}
+          path: |
+            pub-get.log
+            analyze.log
+            test.log
+            build.log
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: sakina-debug-${{ github.sha }}
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 30
+          if-no-files-found: error

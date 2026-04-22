@@ -1,0 +1,20 @@
+{
+  "_note": "Islamic history module. Articles are short (500–1,200 words), present-tense, no hero images. The brief's voice rules apply: no exclamation, no triumphalism. Full corpus ships in a later Phase 2 commit; this seed keeps the reader bindable during development.",
+  "_schema_version": 1,
+  "articles": [
+    {
+      "id": "hijra",
+      "title": "The Hijra",
+      "year": 622,
+      "summary": "The Prophet's migration from Mecca to Madīna; the point from which the Islamic calendar begins.",
+      "body": "… (full text to be supplied) …"
+    },
+    {
+      "id": "al-andalus",
+      "title": "Al-Andalus",
+      "year": 711,
+      "summary": "The Muslim presence in the Iberian peninsula — its cities, its libraries, its silence.",
+      "body": "… (full text to be supplied) …"
+    }
+  ]
+}
