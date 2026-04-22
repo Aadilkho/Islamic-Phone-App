@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../services/sakina_services.dart';
+import '../services/tasbih_counter.dart';
 import '../theme/sakina_tokens.dart';
 import '../theme/tokens.dart';
 import '../widgets/motifs/star_grid_motif.dart';
 import '../widgets/shell/sakina_top_bar.dart';
 
 /// Tasbih counter — giant centred digit, dhikr name above, reset below,
-/// subtle star-grid behind. Mirrors `TasbihQiblah.jsx` → `TasbihScreen`.
+/// subtle star-grid behind.
 ///
-/// Session logging to SQLite happens in a later commit (Phase 3). This
-/// screen's state is in-memory only.
+/// Phase 2.1: taps are persisted through [TasbihCounter] so the running
+/// totals (today + lifetime) survive app restarts and are visible at the
+/// top of the screen. Expanded dhikr catalog: the core three on one row,
+/// supplementary dhikr on a horizontal scroll.
 class TasbihScreen extends StatefulWidget {
   const TasbihScreen({super.key});
 
@@ -20,10 +24,40 @@ class TasbihScreen extends StatefulWidget {
 
 class _TasbihScreenState extends State<TasbihScreen>
     with SingleTickerProviderStateMixin {
+  /// The dhikr catalog. Ordered: the traditional post-ṣalāh three first,
+  /// then supplementary dhikr that appear in authenticated narrations.
   static const List<_Dhikr> _dhikrs = <_Dhikr>[
     _Dhikr('سُبْحَانَ ٱللَّٰه', 'Subḥān Allāh', 33),
     _Dhikr('ٱلْحَمْدُ لِلَّٰه', 'Alḥamdulillāh', 33),
     _Dhikr('ٱللَّٰهُ أَكْبَر', 'Allāhu akbar', 34),
+    _Dhikr('لَا إِلَٰهَ إِلَّا ٱللَّٰه', 'Lā ilāha illā Allāh', 100),
+    _Dhikr('أَسْتَغْفِرُ ٱللَّٰه', 'Astaghfirullāh', 100),
+    _Dhikr(
+      'سُبْحَانَ ٱللَّٰهِ وَبِحَمْدِهِ',
+      'Subḥān Allāhi wa bi-ḥamdih',
+      100,
+    ),
+    _Dhikr(
+      'سُبْحَانَ ٱللَّٰهِ ٱلْعَظِيم',
+      'Subḥān Allāhi al-ʿaẓīm',
+      100,
+    ),
+    _Dhikr(
+      'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِٱللَّٰه',
+      'Lā ḥawla wa lā quwwata illā billāh',
+      100,
+    ),
+    _Dhikr(
+      'ٱللَّٰهُمَّ صَلِّ عَلَىٰ مُحَمَّد',
+      'Allāhumma ṣalli ʿalā Muḥammad',
+      100,
+    ),
+    _Dhikr(
+      'حَسْبُنَا ٱللَّٰهُ وَنِعْمَ ٱلْوَكِيل',
+      'Ḥasbunallāh wa niʿmal-wakīl',
+      100,
+    ),
+    _Dhikr('رَبِّ ٱغْفِرْ لِي', 'Rabbighfir lī', 100),
   ];
 
   int _index = 0;
@@ -56,12 +90,12 @@ class _TasbihScreenState extends State<TasbihScreen>
     super.dispose();
   }
 
-  void _increment() {
+  Future<void> _increment() async {
+    final TasbihCounter counter = SakinaServices.of(context).tasbih;
     setState(() => _count++);
     _tick.forward(from: 0);
-    // Subtle haptic — never aggressive. The brief uses `selectionClick`
-    // as the implicit baseline.
     HapticFeedback.selectionClick();
+    await counter.tap();
   }
 
   void _reset() {
@@ -80,6 +114,7 @@ class _TasbihScreenState extends State<TasbihScreen>
   Widget build(BuildContext context) {
     final SakinaTokens s = context.sakina;
     final _Dhikr current = _dhikrs[_index];
+    final TasbihCounter counter = SakinaServices.of(context).tasbih;
 
     return Scaffold(
       backgroundColor: s.bg,
@@ -91,6 +126,14 @@ class _TasbihScreenState extends State<TasbihScreen>
               trailing: Icon(Icons.settings_outlined, color: s.fg2, size: 20),
             ),
             const SizedBox(height: RawTokens.sp2),
+            AnimatedBuilder(
+              animation: counter,
+              builder: (BuildContext context, _) => _RunningTotals(
+                today: counter.today,
+                total: counter.total,
+              ),
+            ),
+            const SizedBox(height: RawTokens.sp3),
             _DhikrPicker(
               dhikrs: _dhikrs,
               selected: _index,
@@ -124,11 +167,23 @@ class _TasbihScreenState extends State<TasbihScreen>
                               textDirection: TextDirection.rtl,
                               child: Text(
                                 current.arabic,
+                                textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontFamily: RawTokens.fontArabicDisplay,
                                   fontSize: RawTokens.fs28,
                                   color: s.fg2,
                                 ),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              current.transliterated,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: RawTokens.fontUi,
+                                fontSize: RawTokens.fs12,
+                                color: s.fg3,
+                                letterSpacing: 0.02 * 12,
                               ),
                             ),
                             const SizedBox(height: RawTokens.sp2),
@@ -190,6 +245,81 @@ class _Dhikr {
   final int target;
 }
 
+/// Today / total readout above the picker. Very restrained — labels
+/// lowercased, tabular figures, nothing celebratory.
+class _RunningTotals extends StatelessWidget {
+  const _RunningTotals({required this.today, required this.total});
+  final int today;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final SakinaTokens s = context.sakina;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: <Widget>[
+        _Pair(label: 'today', value: today, color1: s.fg1, color3: s.fg3),
+        const SizedBox(width: RawTokens.sp6),
+        Container(width: 1, height: 24, color: s.divider),
+        const SizedBox(width: RawTokens.sp6),
+        _Pair(label: 'total', value: total, color1: s.fg1, color3: s.fg3),
+      ],
+    );
+  }
+}
+
+class _Pair extends StatelessWidget {
+  const _Pair({
+    required this.label,
+    required this.value,
+    required this.color1,
+    required this.color3,
+  });
+  final String label;
+  final int value;
+  final Color color1;
+  final Color color3;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: <Widget>[
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: RawTokens.fontUi,
+            fontSize: 11,
+            color: color3,
+            letterSpacing: 0.04 * 11,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          _format(value),
+          style: TextStyle(
+            fontFamily: RawTokens.fontDisplay,
+            fontSize: 22,
+            color: color1,
+            letterSpacing: -0.015 * 22,
+            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _format(int n) {
+    final String s = n.toString();
+    final StringBuffer out = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) out.write(',');
+      out.write(s[i]);
+    }
+    return out.toString();
+  }
+}
+
 class _DhikrPicker extends StatelessWidget {
   const _DhikrPicker({
     required this.dhikrs,
@@ -204,11 +334,16 @@ class _DhikrPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final SakinaTokens s = context.sakina;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: <Widget>[
-        for (int i = 0; i < dhikrs.length; i++) ...<Widget>[
-          GestureDetector(
+    return SizedBox(
+      height: 34,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: RawTokens.sp5),
+        itemCount: dhikrs.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 6),
+        itemBuilder: (BuildContext context, int i) {
+          final bool isSelected = i == selected;
+          return GestureDetector(
             onTap: () => onSelect(i),
             child: Container(
               padding: const EdgeInsets.symmetric(
@@ -216,7 +351,7 @@ class _DhikrPicker extends StatelessWidget {
                 vertical: 5,
               ),
               decoration: BoxDecoration(
-                color: i == selected ? RawTokens.midnightClay : s.bgRaised,
+                color: isSelected ? RawTokens.midnightClay : s.bgRaised,
                 borderRadius: BorderRadius.circular(RawTokens.radiusSm),
               ),
               child: Text(
@@ -224,21 +359,18 @@ class _DhikrPicker extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: RawTokens.fontUi,
                   fontSize: RawTokens.fs12,
-                  color: i == selected ? RawTokens.darkFg1 : s.fg2,
+                  color: isSelected ? RawTokens.darkFg1 : s.fg2,
                 ),
               ),
             ),
-          ),
-          if (i < dhikrs.length - 1) const SizedBox(width: 6),
-        ],
-      ],
+          );
+        },
+      ),
     );
   }
 }
 
-/// "Hold to reset." The label comes from the design's voice rules —
-/// never "Tap to reset your counter." Hold is intentional: a single
-/// accidental tap must not erase a session.
+/// "Hold to reset." A single accidental tap must not erase a session.
 class _ResetButton extends StatelessWidget {
   const _ResetButton({required this.onReset});
   final VoidCallback onReset;

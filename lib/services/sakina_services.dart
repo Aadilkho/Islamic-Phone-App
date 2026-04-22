@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../data/database.dart';
 import 'location_service.dart';
 import 'prayer_settings_controller.dart';
+import 'tasbih_counter.dart';
 
 /// Tiny service locator, surfaced via [InheritedWidget] so any descendant
 /// can grab `SakinaServices.of(context).db` without a 3rd-party DI library.
@@ -14,27 +15,32 @@ class SakinaServices {
     required this.db,
     required this.location,
     required this.prayerSettings,
+    required this.tasbih,
   });
 
   final SakinaDatabase db;
   final LocationService location;
   final PrayerSettingsController prayerSettings;
+  final TasbihCounter tasbih;
 
   /// Async factory — opens the DB connection and constructs service
   /// singletons. Call once from `main()` before `runApp`.
   static Future<SakinaServices> init() async {
     final PrayerSettingsController prayerSettings =
         await PrayerSettingsController.load();
+    final TasbihCounter tasbih = await TasbihCounter.load();
     return SakinaServices(
       db: SakinaDatabase(),
       location: LocationService(),
       prayerSettings: prayerSettings,
+      tasbih: tasbih,
     );
   }
 
   Future<void> dispose() async {
     await db.close();
     prayerSettings.dispose();
+    tasbih.dispose();
   }
 
   /// Retrieve the service bundle from the widget tree. Throws if no

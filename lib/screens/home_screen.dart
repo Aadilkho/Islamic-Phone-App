@@ -226,7 +226,11 @@ class _PrayerCard extends StatelessWidget {
     final DailyTimes today = service.forDate(
       latitude: location!.latitude,
       longitude: location!.longitude,
-      date: DateTime(now.year, now.month, now.day),
+      // Must be UTC-anchored so adhan_dart computes the correct calendar
+      // day. A local-anchored DateTime for e.g. Cape Town (UTC+2) would
+      // arrive at the library as April 21 22:00 UTC when the user means
+      // April 22 local, producing an off-by-one-day set of times.
+      date: DateTime.utc(now.year, now.month, now.day),
       method: settings.method,
       madhhab: settings.madhhab,
     );
@@ -242,87 +246,115 @@ class _PrayerCard extends StatelessWidget {
     final Duration until = next.at.difference(now);
     final bool isNow = until.inMinutes <= 0;
     final String nameLabel = _labelFor(next.name);
-    final String timeLabel = DateFormat('h:mm').format(next.at);
+    final String timeLabel = DateFormat('h:mm a').format(next.at.toLocal());
     final String countdownLabel =
         isNow ? AppStrings.now : AppStrings.inMinutes(until.inMinutes);
     final String coordLabel = _formatCoords(location!);
 
     final SakinaTokens s = context.sakina;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: RawTokens.sp6,
-        vertical: 22,
-      ),
-      decoration: BoxDecoration(
-        color: s.bgRaised,
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+      child: InkWell(
+        onTap: () => _openAllTimesSheet(context, today, now, next.name),
         borderRadius: BorderRadius.circular(RawTokens.radiusMd),
-        boxShadow: s.shadowWhisper,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                if (isNow) _NowPill(color: s.accent) else _NextPill(color: s.fg3),
-                const SizedBox(height: 6),
-                Text(
-                  nameLabel,
-                  style: TextStyle(
-                    fontFamily: RawTokens.fontDisplay,
-                    fontSize: 32,
-                    color: s.fg1,
-                    letterSpacing: -0.018 * 32,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  coordLabel,
-                  style: TextStyle(
-                    fontFamily: RawTokens.fontUi,
-                    fontSize: RawTokens.fs12,
-                    color: s.fg3,
-                  ),
-                ),
-              ],
-            ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: RawTokens.sp6,
+            vertical: 22,
           ),
-          Column(
+          decoration: BoxDecoration(
+            color: s.bgRaised,
+            borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+            boxShadow: s.shadowWhisper,
+          ),
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
-              Text(
-                timeLabel,
-                style: TextStyle(
-                  fontFamily: RawTokens.fontDisplay,
-                  fontSize: 44,
-                  color: s.fg1,
-                  letterSpacing: -0.02 * 44,
-                  height: 1.0,
-                  fontFeatures: const <FontFeature>[
-                    FontFeature.tabularFigures(),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    if (isNow)
+                      _NowPill(color: s.accent)
+                    else
+                      _NextPill(color: s.fg3),
+                    const SizedBox(height: 6),
+                    Text(
+                      nameLabel,
+                      style: TextStyle(
+                        fontFamily: RawTokens.fontDisplay,
+                        fontSize: 32,
+                        color: s.fg1,
+                        letterSpacing: -0.018 * 32,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      coordLabel,
+                      style: TextStyle(
+                        fontFamily: RawTokens.fontUi,
+                        fontSize: RawTokens.fs12,
+                        color: s.fg3,
+                      ),
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                countdownLabel,
-                style: TextStyle(
-                  fontFamily: RawTokens.fontUi,
-                  fontSize: RawTokens.fs12,
-                  color: s.fg3,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  Text(
+                    timeLabel,
+                    style: TextStyle(
+                      fontFamily: RawTokens.fontDisplay,
+                      fontSize: 36,
+                      color: s.fg1,
+                      letterSpacing: -0.02 * 36,
+                      height: 1.0,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    countdownLabel,
+                    style: TextStyle(
+                      fontFamily: RawTokens.fontUi,
+                      fontSize: RawTokens.fs12,
+                      color: s.fg3,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        'see all',
+                        style: TextStyle(
+                          fontFamily: RawTokens.fontUi,
+                          fontSize: 11,
+                          color: s.fg3,
+                          letterSpacing: 0.04 * 11,
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      Icon(Icons.chevron_right, size: 14, color: s.fg3),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
 
   ({Prayer name, DateTime at})? _peekTomorrowFajr() {
     if (location == null) return null;
-    final DateTime tomorrow = DateTime(now.year, now.month, now.day + 1);
+    final DateTime tomorrow = DateTime.utc(now.year, now.month, now.day + 1);
     final DailyTimes t = service.forDate(
       latitude: location!.latitude,
       longitude: location!.longitude,
@@ -331,6 +363,23 @@ class _PrayerCard extends StatelessWidget {
       madhhab: settings.madhhab,
     );
     return (name: Prayer.fajr, at: t.fajr);
+  }
+
+  void _openAllTimesSheet(
+    BuildContext context,
+    DailyTimes today,
+    DateTime now,
+    Prayer highlight,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      builder: (BuildContext context) => _AllTimesSheet(
+        today: today,
+        now: now,
+        highlight: highlight,
+      ),
+    );
   }
 
   static String _labelFor(Prayer p) => switch (p) {
@@ -714,6 +763,167 @@ class _BookmarkCard extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bottom sheet listing today's five prayer times + sunrise, with the
+/// current "next" prayer highlighted. Opened by tapping the Home prayer
+/// card.
+class _AllTimesSheet extends StatelessWidget {
+  const _AllTimesSheet({
+    required this.today,
+    required this.now,
+    required this.highlight,
+  });
+
+  final DailyTimes today;
+  final DateTime now;
+  final Prayer highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final SakinaTokens s = context.sakina;
+    final List<({Prayer name, DateTime at})> rows = <({Prayer name, DateTime at})>[
+      (name: Prayer.fajr, at: today.fajr),
+      (name: Prayer.sunrise, at: today.sunrise),
+      (name: Prayer.dhuhr, at: today.dhuhr),
+      (name: Prayer.asr, at: today.asr),
+      (name: Prayer.maghrib, at: today.maghrib),
+      (name: Prayer.isha, at: today.isha),
+    ];
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          RawTokens.sp5,
+          RawTokens.sp3,
+          RawTokens.sp5,
+          RawTokens.sp5,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: RawTokens.sp3),
+                decoration: BoxDecoration(
+                  color: s.divider,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Text(
+              DateFormat('EEEE, d MMMM').format(now),
+              style: TextStyle(
+                fontFamily: RawTokens.fontDisplay,
+                fontSize: RawTokens.fs22,
+                color: s.fg1,
+                letterSpacing: -0.015 * RawTokens.fs22,
+              ),
+            ),
+            const SizedBox(height: RawTokens.sp3),
+            for (final ({Prayer name, DateTime at}) row in rows)
+              _TimeRow(
+                label: _prayerLabel(row.name),
+                at: row.at,
+                isHighlighted: row.name == highlight,
+                hasPassed: row.at.isBefore(now),
+                divider: s.divider,
+                fg1: s.fg1,
+                fg2: s.fg2,
+                fg3: s.fg3,
+                accent: s.accent,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _prayerLabel(Prayer p) => switch (p) {
+        Prayer.fajr => 'Fajr',
+        Prayer.sunrise => 'Sunrise',
+        Prayer.dhuhr => 'Ẓuhr',
+        Prayer.asr => 'ʿAṣr',
+        Prayer.maghrib => 'Maghrib',
+        Prayer.isha => 'ʿIshāʾ',
+      };
+}
+
+class _TimeRow extends StatelessWidget {
+  const _TimeRow({
+    required this.label,
+    required this.at,
+    required this.isHighlighted,
+    required this.hasPassed,
+    required this.divider,
+    required this.fg1,
+    required this.fg2,
+    required this.fg3,
+    required this.accent,
+  });
+
+  final String label;
+  final DateTime at;
+  final bool isHighlighted;
+  final bool hasPassed;
+  final Color divider;
+  final Color fg1;
+  final Color fg2;
+  final Color fg3;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color nameColor = isHighlighted ? accent : (hasPassed ? fg3 : fg1);
+    final Color timeColor = isHighlighted ? accent : (hasPassed ? fg3 : fg2);
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: divider, width: 0.5)),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        children: <Widget>[
+          if (isHighlighted) ...<Widget>[
+            Container(
+              width: 4,
+              height: 18,
+              decoration: BoxDecoration(
+                color: accent,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(width: 10),
+          ] else
+            const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: RawTokens.fontDisplay,
+                fontSize: 20,
+                color: nameColor,
+                letterSpacing: -0.015 * 20,
+              ),
+            ),
+          ),
+          Text(
+            DateFormat('h:mm a').format(at.toLocal()),
+            style: TextStyle(
+              fontFamily: RawTokens.fontDisplay,
+              fontSize: 20,
+              color: timeColor,
+              letterSpacing: -0.015 * 20,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
           ),
         ],
       ),
