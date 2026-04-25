@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../services/habits_repository.dart';
 import '../services/sakina_services.dart';
-import '../services/tasbih_counter.dart';
 import '../theme/sakina_tokens.dart';
 import '../theme/tokens.dart';
 import '../widgets/motifs/star_grid_motif.dart';
@@ -91,11 +91,11 @@ class _TasbihScreenState extends State<TasbihScreen>
   }
 
   Future<void> _increment() async {
-    final TasbihCounter counter = SakinaServices.of(context).tasbih;
+    final HabitsRepository habits = SakinaServices.of(context).habits;
     setState(() => _count++);
     _tick.forward(from: 0);
     HapticFeedback.selectionClick();
-    await counter.tap();
+    await habits.logTasbihTap();
   }
 
   void _reset() {
@@ -114,7 +114,7 @@ class _TasbihScreenState extends State<TasbihScreen>
   Widget build(BuildContext context) {
     final SakinaTokens s = context.sakina;
     final _Dhikr current = _dhikrs[_index];
-    final TasbihCounter counter = SakinaServices.of(context).tasbih;
+    final HabitsRepository habits = SakinaServices.of(context).habits;
 
     return Scaffold(
       backgroundColor: s.bg,
@@ -127,10 +127,10 @@ class _TasbihScreenState extends State<TasbihScreen>
             ),
             const SizedBox(height: RawTokens.sp2),
             AnimatedBuilder(
-              animation: counter,
+              animation: habits,
               builder: (BuildContext context, _) => _RunningTotals(
-                today: counter.today,
-                total: counter.total,
+                today: habits.countFor(HabitKind.tasbih, DateTime.now()),
+                total: habits.lifetime(HabitKind.tasbih),
               ),
             ),
             const SizedBox(height: RawTokens.sp3),

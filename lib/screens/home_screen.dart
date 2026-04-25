@@ -8,6 +8,7 @@ import '../core/app_routes.dart';
 import '../core/branding.dart';
 import '../core/strings_en.dart';
 import '../features/prayer_times/prayer_times_service.dart';
+import '../services/habits_repository.dart';
 import '../services/location_service.dart';
 import '../services/prayer_settings_controller.dart';
 import '../services/sakina_services.dart';
@@ -85,11 +86,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final PrayerSettingsController settings =
-        SakinaServices.of(context).prayerSettings;
+    final SakinaServices services = SakinaServices.of(context);
+    final PrayerSettingsController settings = services.prayerSettings;
 
     return AnimatedBuilder(
-      animation: settings,
+      animation: Listenable.merge(<Listenable>[settings, services.habits]),
       builder: (BuildContext context, _) {
         return SafeArea(
           bottom: false,
@@ -117,7 +118,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: RawTokens.sp3 + 2),
                     const _DuaCard(),
                     const SizedBox(height: RawTokens.sp3 + 2),
-                    _TasbihQuick(onTap: () => context.go(AppRoutes.tasbih)),
+                    _TasbihQuick(
+                      onTap: () => context.go(AppRoutes.tasbih),
+                      todayCount: SakinaServices.of(context)
+                          .habits
+                          .countFor(HabitKind.tasbih, _now),
+                    ),
                     const SizedBox(height: RawTokens.sp3 + 2),
                     const _BookmarkCard(),
                   ],
@@ -374,6 +380,7 @@ class _PrayerCard extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      isScrollControlled: true,
       builder: (BuildContext context) => _AllTimesSheet(
         today: today,
         now: now,
@@ -601,8 +608,9 @@ class _DuaCard extends StatelessWidget {
 }
 
 class _TasbihQuick extends StatelessWidget {
-  const _TasbihQuick({required this.onTap});
+  const _TasbihQuick({required this.onTap, required this.todayCount});
   final VoidCallback onTap;
+  final int todayCount;
 
   @override
   Widget build(BuildContext context) {
@@ -661,7 +669,7 @@ class _TasbihQuick extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '12',
+                    '$todayCount',
                     style: TextStyle(
                       fontFamily: RawTokens.fontDisplay,
                       fontSize: 48,
@@ -798,51 +806,53 @@ class _AllTimesSheet extends StatelessWidget {
 
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          RawTokens.sp5,
-          RawTokens.sp3,
-          RawTokens.sp5,
-          RawTokens.sp5,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: RawTokens.sp3),
-                decoration: BoxDecoration(
-                  color: s.divider,
-                  borderRadius: BorderRadius.circular(2),
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            RawTokens.sp5,
+            RawTokens.sp3,
+            RawTokens.sp5,
+            RawTokens.sp5,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: RawTokens.sp3),
+                  decoration: BoxDecoration(
+                    color: s.divider,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            ),
-            Text(
-              DateFormat('EEEE, d MMMM').format(now),
-              style: TextStyle(
-                fontFamily: RawTokens.fontDisplay,
-                fontSize: RawTokens.fs22,
-                color: s.fg1,
-                letterSpacing: -0.015 * RawTokens.fs22,
+              Text(
+                DateFormat('EEEE, d MMMM').format(now),
+                style: TextStyle(
+                  fontFamily: RawTokens.fontDisplay,
+                  fontSize: RawTokens.fs22,
+                  color: s.fg1,
+                  letterSpacing: -0.015 * RawTokens.fs22,
+                ),
               ),
-            ),
-            const SizedBox(height: RawTokens.sp3),
-            for (final ({Prayer name, DateTime at}) row in rows)
-              _TimeRow(
-                label: _prayerLabel(row.name),
-                at: row.at,
-                isHighlighted: row.name == highlight,
-                hasPassed: row.at.isBefore(now),
-                divider: s.divider,
-                fg1: s.fg1,
-                fg2: s.fg2,
-                fg3: s.fg3,
-                accent: s.accent,
-              ),
-          ],
+              const SizedBox(height: RawTokens.sp3),
+              for (final ({Prayer name, DateTime at}) row in rows)
+                _TimeRow(
+                  label: _prayerLabel(row.name),
+                  at: row.at,
+                  isHighlighted: row.name == highlight,
+                  hasPassed: row.at.isBefore(now),
+                  divider: s.divider,
+                  fg1: s.fg1,
+                  fg2: s.fg2,
+                  fg3: s.fg3,
+                  accent: s.accent,
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -947,17 +957,18 @@ class PrayerSettingsSheet extends StatelessWidget {
       builder: (BuildContext context, _) {
         return SafeArea(
           top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              RawTokens.sp5,
-              RawTokens.sp4,
-              RawTokens.sp5,
-              RawTokens.sp5,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                RawTokens.sp5,
+                RawTokens.sp4,
+                RawTokens.sp5,
+                RawTokens.sp5,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
                 Text(
                   'Prayer calculation',
                   style: TextStyle(
@@ -1011,7 +1022,8 @@ class PrayerSettingsSheet extends StatelessWidget {
                       if (v != null) settings.setMethod(v);
                     },
                   ),
-              ],
+                ],
+              ),
             ),
           ),
         );

@@ -1,57 +1,72 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
+import '../features/streaks/streak_rules.dart';
+import '../services/habits_repository.dart';
+import '../services/sakina_services.dart';
 import '../theme/sakina_tokens.dart';
 import '../theme/tokens.dart';
 
-/// Habit dashboard — quiet metrics, 8-week dot grid, reminders.
-/// Mirrors `QuranHabits.jsx` → `HabitsScreen`.
+/// Habit dashboard — quiet metrics, 8-week dot grid, streak readout,
+/// quick-log buttons for mosque visits and Quran pages.
 ///
-/// Critical brief rules encoded here:
-/// - No "streak" word anywhere.
+/// Brief constraints encoded:
+/// - No "streak" word in user-facing copy. We say "days in a row".
 /// - No trophy / fire / confetti.
-/// - Metric copy is observational ("1,284 counts") not motivational
-///   ("1,284 🔥 amazing!").
-/// - The dot grid shows adherence, not escalation — colour does not
-///   grow hotter with consecutive days.
-///
-/// Real data comes from `SessionsDao` + `StreakService` in Phase 3. This
-/// file owns layout only.
-class HabitsScreen extends StatelessWidget {
+/// - No motivational language. Numbers stand on their own.
+/// - Dot grid shows adherence, not escalation — colour does not grow
+///   hotter with consecutive days.
+class HabitsScreen extends StatefulWidget {
   const HabitsScreen({super.key});
 
   @override
+  State<HabitsScreen> createState() => _HabitsScreenState();
+}
+
+class _HabitsScreenState extends State<HabitsScreen> {
+  @override
   Widget build(BuildContext context) {
-    final SakinaTokens s = context.sakina;
-    return SafeArea(
-      bottom: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          _HabitsHeader(),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                RawTokens.sp5,
-                RawTokens.sp2,
-                RawTokens.sp5,
-                100,
+    final HabitsRepository habits = SakinaServices.of(context).habits;
+    return AnimatedBuilder(
+      animation: habits,
+      builder: (BuildContext context, _) => SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            const _HabitsHeader(),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  RawTokens.sp5,
+                  RawTokens.sp2,
+                  RawTokens.sp5,
+                  100,
+                ),
+                children: <Widget>[
+                  _StreakCard(streak: habits.streak),
+                  const SizedBox(height: RawTokens.sp3 + 2),
+                  _MetricRow(habits: habits),
+                  const SizedBox(height: RawTokens.sp3 + 2),
+                  _QuickLog(habits: habits),
+                  const SizedBox(height: RawTokens.sp3 + 2),
+                  _DotGrid(habits: habits),
+                  const SizedBox(height: RawTokens.sp3 + 2),
+                  const _RemindersCard(),
+                ],
               ),
-              children: <Widget>[
-                const _MetricRow(),
-                const SizedBox(height: RawTokens.sp3 + 2),
-                const _DotGrid(),
-                const SizedBox(height: RawTokens.sp3 + 2),
-                const _RemindersCard(),
-              ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
 class _HabitsHeader extends StatelessWidget {
+  const _HabitsHeader();
+
   @override
   Widget build(BuildContext context) {
     final SakinaTokens s = context.sakina;
@@ -78,7 +93,7 @@ class _HabitsHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Shawwāl',
+                  DateFormat('MMMM').format(DateTime.now()),
                   style: TextStyle(
                     fontFamily: RawTokens.fontDisplay,
                     fontSize: 26,
@@ -96,26 +111,154 @@ class _HabitsHeader extends StatelessWidget {
   }
 }
 
+class _StreakCard extends StatelessWidget {
+  const _StreakCard({required this.streak});
+  final StreakSnapshot streak;
+
+  @override
+  Widget build(BuildContext context) {
+    final SakinaTokens s = context.sakina;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        RawTokens.sp6,
+        RawTokens.sp4,
+        RawTokens.sp6,
+        RawTokens.sp4,
+      ),
+      decoration: BoxDecoration(
+        color: s.bgRaised,
+        borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+        boxShadow: s.shadowWhisper,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'days in a row',
+                  style: TextStyle(
+                    fontFamily: RawTokens.fontUi,
+                    fontSize: 11,
+                    color: s.fg3,
+                    letterSpacing: 0.04 * 11,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: <Widget>[
+                    Text(
+                      '${streak.current}',
+                      style: TextStyle(
+                        fontFamily: RawTokens.fontDisplay,
+                        fontSize: 56,
+                        color: s.fg1,
+                        letterSpacing: -0.02 * 56,
+                        height: 1.0,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        streak.current == 1 ? 'day' : 'days',
+                        style: TextStyle(
+                          fontFamily: RawTokens.fontUi,
+                          fontSize: RawTokens.fs14,
+                          color: s.fg3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: <Widget>[
+                Text(
+                  'longest',
+                  style: TextStyle(
+                    fontFamily: RawTokens.fontUi,
+                    fontSize: 11,
+                    color: s.fg3,
+                    letterSpacing: 0.04 * 11,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${streak.longest}',
+                  style: TextStyle(
+                    fontFamily: RawTokens.fontDisplay,
+                    fontSize: 22,
+                    color: s.fg2,
+                    letterSpacing: -0.015 * 22,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MetricRow extends StatelessWidget {
-  const _MetricRow();
+  const _MetricRow({required this.habits});
+  final HabitsRepository habits;
 
   @override
   Widget build(BuildContext context) {
     return Row(
-      children: const <Widget>[
+      children: <Widget>[
         Expanded(
-          child: _HabitMetric(label: 'tasbīḥ', value: '1,284', unit: 'counts'),
+          child: _HabitMetric(
+            label: 'tasbīḥ',
+            value: _formatThousands(habits.monthSum(HabitKind.tasbih)),
+            unit: 'counts',
+          ),
         ),
-        SizedBox(width: 10),
+        const SizedBox(width: 10),
         Expanded(
-          child: _HabitMetric(label: 'mosque', value: '9', unit: 'visits'),
+          child: _HabitMetric(
+            label: 'mosque',
+            value: '${habits.monthSum(HabitKind.mosque)}',
+            unit: 'visits',
+          ),
         ),
-        SizedBox(width: 10),
+        const SizedBox(width: 10),
         Expanded(
-          child: _HabitMetric(label: 'Quran', value: '42', unit: 'pages'),
+          child: _HabitMetric(
+            label: 'Quran',
+            value: '${habits.monthSum(HabitKind.quran)}',
+            unit: 'pages',
+          ),
         ),
       ],
     );
+  }
+
+  static String _formatThousands(int n) {
+    final String s = n.toString();
+    final StringBuffer out = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) out.write(',');
+      out.write(s[i]);
+    }
+    return out.toString();
   }
 }
 
@@ -179,29 +322,141 @@ class _HabitMetric extends StatelessWidget {
   }
 }
 
-class _DotGrid extends StatelessWidget {
-  const _DotGrid();
-
-  // 8 weeks × 7 days of adherence. 1 = kept, 0 = missed. Placeholder
-  // data shape; real values come from the sessions DB (Phase 3).
-  static const List<List<int>> _pattern = <List<int>>[
-    <int>[0, 1, 1, 0, 1, 1, 1],
-    <int>[1, 1, 1, 1, 1, 0, 1],
-    <int>[1, 0, 1, 1, 1, 1, 1],
-    <int>[1, 1, 1, 1, 1, 1, 1],
-    <int>[0, 1, 1, 1, 0, 1, 1],
-    <int>[1, 1, 1, 1, 1, 1, 1],
-    <int>[1, 1, 0, 1, 1, 1, 1],
-    <int>[1, 1, 1, 1, 1, 1, 0],
-  ];
+class _QuickLog extends StatelessWidget {
+  const _QuickLog({required this.habits});
+  final HabitsRepository habits;
 
   @override
   Widget build(BuildContext context) {
     final SakinaTokens s = context.sakina;
-    final int kept =
-        _pattern.expand((List<int> w) => w).where((int v) => v == 1).length;
-    final int total =
-        _pattern.expand((List<int> w) => w).length;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: RawTokens.sp4,
+        vertical: RawTokens.sp4,
+      ),
+      decoration: BoxDecoration(
+        color: s.bgRaised,
+        borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+        boxShadow: s.shadowWhisper,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            'log',
+            style: TextStyle(
+              fontFamily: RawTokens.fontUi,
+              fontSize: 11,
+              color: s.fg3,
+              letterSpacing: 0.04 * 11,
+            ),
+          ),
+          const SizedBox(height: 10),
+          _LogButton(
+            label: '+1 mosque visit',
+            onTap: () async {
+              HapticFeedback.selectionClick();
+              await habits.logMosqueVisit();
+            },
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _LogButton(
+                  label: '+1 page',
+                  compact: true,
+                  onTap: () async {
+                    HapticFeedback.selectionClick();
+                    await habits.logQuranPages(1);
+                  },
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _LogButton(
+                  label: '+5 pages',
+                  compact: true,
+                  onTap: () async {
+                    HapticFeedback.selectionClick();
+                    await habits.logQuranPages(5);
+                  },
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _LogButton(
+                  label: '+10 pages',
+                  compact: true,
+                  onTap: () async {
+                    HapticFeedback.selectionClick();
+                    await habits.logQuranPages(10);
+                  },
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LogButton extends StatelessWidget {
+  const _LogButton({
+    required this.label,
+    required this.onTap,
+    this.compact = false,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final SakinaTokens s = context.sakina;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(RawTokens.radiusSm),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 10 : 14,
+            vertical: compact ? 10 : 12,
+          ),
+          decoration: BoxDecoration(
+            color: s.bg,
+            border: Border.all(color: s.divider, width: 1),
+            borderRadius: BorderRadius.circular(RawTokens.radiusSm),
+          ),
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: RawTokens.fontUi,
+                fontSize: compact ? 12 : RawTokens.fs14,
+                color: s.fg1,
+                fontWeight: RawTokens.fwMedium,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DotGrid extends StatelessWidget {
+  const _DotGrid({required this.habits});
+  final HabitsRepository habits;
+
+  @override
+  Widget build(BuildContext context) {
+    final SakinaTokens s = context.sakina;
+    final List<bool> last = habits.last(56);
+    final int kept = last.where((bool v) => v).length;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -219,7 +474,7 @@ class _DotGrid extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: <Widget>[
               Text(
-                'fajr on time · 8 weeks',
+                'last 8 weeks',
                 style: TextStyle(
                   fontFamily: RawTokens.fontUi,
                   fontSize: 11,
@@ -228,7 +483,7 @@ class _DotGrid extends StatelessWidget {
                 ),
               ),
               Text(
-                '$kept / $total',
+                '$kept / 56',
                 style: TextStyle(
                   fontFamily: RawTokens.fontUi,
                   fontSize: 11,
@@ -241,32 +496,44 @@ class _DotGrid extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
+          // 8 columns × 7 rows. Oldest week leftmost; today at bottom-right.
           Row(
             children: <Widget>[
-              for (int i = 0; i < _pattern.length; i++) ...<Widget>[
+              for (int col = 0; col < 8; col++) ...<Widget>[
                 Column(
                   children: <Widget>[
-                    for (int j = 0; j < _pattern[i].length; j++) ...<Widget>[
-                      Container(
-                        width: 14,
-                        height: 14,
-                        decoration: BoxDecoration(
-                          color: _pattern[i][j] == 1
-                              ? s.accent.withOpacity(0.85)
-                              : RawTokens.creamedOat,
-                          borderRadius: BorderRadius.circular(3),
-                        ),
+                    for (int row = 0; row < 7; row++) ...<Widget>[
+                      _Dot(
+                        on: last[col * 7 + row],
+                        accent: s.accent,
                       ),
-                      if (j < _pattern[i].length - 1)
-                        const SizedBox(height: 6),
+                      if (row < 6) const SizedBox(height: 6),
                     ],
                   ],
                 ),
-                if (i < _pattern.length - 1) const SizedBox(width: 6),
+                if (col < 7) const SizedBox(width: 6),
               ],
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _Dot extends StatelessWidget {
+  const _Dot({required this.on, required this.accent});
+  final bool on;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 14,
+      height: 14,
+      decoration: BoxDecoration(
+        color: on ? accent : RawTokens.creamedOat,
+        borderRadius: BorderRadius.circular(3),
       ),
     );
   }
@@ -300,113 +567,15 @@ class _RemindersCard extends StatelessWidget {
               ),
             ),
           ),
-          const _ReminderRow(title: 'Fajr azan', time: '4:52', on: true),
-          const _ReminderRow(
-            title: 'Quran — 2 pages',
-            time: 'after Maghrib',
-            on: true,
-          ),
-          const _ReminderRow(
-            title: 'Evening dhikr',
-            time: 'after ʿAṣr',
-            on: false,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ReminderRow extends StatelessWidget {
-  const _ReminderRow({
-    required this.title,
-    required this.time,
-    required this.on,
-  });
-
-  final String title;
-  final String time;
-  final bool on;
-
-  @override
-  Widget build(BuildContext context) {
-    final SakinaTokens s = context.sakina;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      child: Row(
-        children: <Widget>[
-          Icon(Icons.notifications_none, color: s.fg2, size: 20),
-          const SizedBox(width: RawTokens.sp3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontFamily: RawTokens.fontUi,
-                    fontSize: RawTokens.fs14,
-                    color: s.fg1,
-                  ),
-                ),
-                Text(
-                  time,
-                  style: TextStyle(
-                    fontFamily: RawTokens.fontUi,
-                    fontSize: RawTokens.fs12,
-                    color: s.fg3,
-                    fontFeatures: const <FontFeature>[
-                      FontFeature.tabularFigures(),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          _Toggle(on: on),
-        ],
-      ),
-    );
-  }
-}
-
-class _Toggle extends StatelessWidget {
-  const _Toggle({required this.on});
-  final bool on;
-
-  @override
-  Widget build(BuildContext context) {
-    final SakinaTokens s = context.sakina;
-    return SizedBox(
-      width: 40,
-      height: 22,
-      child: Stack(
-        children: <Widget>[
-          AnimatedContainer(
-            duration: RawTokens.durFast,
-            decoration: BoxDecoration(
-              color: on ? s.accent : RawTokens.creamedOat,
-              borderRadius: BorderRadius.circular(RawTokens.radiusPill),
-            ),
-          ),
-          AnimatedPositioned(
-            duration: RawTokens.durFast,
-            curve: RawTokens.easeSettle,
-            top: 2,
-            left: on ? 20 : 2,
-            child: Container(
-              width: 18,
-              height: 18,
-              decoration: BoxDecoration(
-                color: s.bg,
-                shape: BoxShape.circle,
-                boxShadow: <BoxShadow>[
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.14),
-                    blurRadius: 2,
-                    offset: const Offset(0, 1),
-                  ),
-                ],
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Text(
+              'Reminders coming in a future update.',
+              style: TextStyle(
+                fontFamily: RawTokens.fontUi,
+                fontSize: RawTokens.fs14,
+                color: s.fg3,
+                fontStyle: FontStyle.italic,
               ),
             ),
           ),
