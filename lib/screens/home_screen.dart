@@ -13,7 +13,9 @@ import '../services/location_service.dart';
 import '../services/prayer_settings_controller.dart';
 import '../services/sakina_services.dart';
 import '../theme/sakina_tokens.dart';
+import '../theme/theme_mode_controller.dart';
 import '../theme/tokens.dart';
+import '../widgets/motifs/islamic_motifs.dart';
 import '../widgets/motifs/star_grid_motif.dart';
 
 /// Home — next salah + duʿāʾ of the day + tasbih quick-access + last-read
@@ -155,48 +157,89 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final SakinaTokens s = context.sakina;
+    final ThemeModeController themeMode =
+        SakinaServices.of(context).themeMode;
     final String dateLine = DateFormat('EEEE, d MMMM').format(now);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        RawTokens.sp5,
-        RawTokens.sp4 + 2,
-        RawTokens.sp5,
-        RawTokens.sp3 - 2,
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  Branding.greeting,
-                  style: TextStyle(
-                    fontFamily: RawTokens.fontUi,
-                    fontSize: RawTokens.fs12,
-                    color: s.fg3,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  dateLine,
-                  style: TextStyle(
-                    fontFamily: RawTokens.fontDisplay,
-                    fontSize: 26,
-                    color: s.fg1,
-                    letterSpacing: -0.015 * 26,
-                  ),
-                ),
-              ],
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            RawTokens.sp5,
+            RawTokens.sp4 + 2,
+            RawTokens.sp4,
+            RawTokens.sp2,
           ),
-          IconButton(
-            icon: Icon(Icons.tune, color: s.fg1, size: 22),
-            tooltip: 'Prayer settings',
-            onPressed: onTapSettings,
+          child: Row(
+            children: <Widget>[
+              CrescentStar(size: 18, color: s.highlight),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      Branding.greeting,
+                      style: TextStyle(
+                        fontFamily: RawTokens.fontUi,
+                        fontSize: RawTokens.fs12,
+                        color: s.fg3,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      dateLine,
+                      style: TextStyle(
+                        fontFamily: RawTokens.fontDisplay,
+                        fontSize: 22,
+                        color: s.fg1,
+                        letterSpacing: -0.015 * 22,
+                        height: 1.1,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              AnimatedBuilder(
+                animation: themeMode,
+                builder: (BuildContext context, _) {
+                  final Brightness platformBrightness =
+                      MediaQuery.platformBrightnessOf(context);
+                  final bool isDark =
+                      themeMode.effectiveIsDark(platformBrightness);
+                  return IconButton(
+                    tooltip: 'Toggle theme',
+                    icon: Icon(
+                      isDark
+                          ? Icons.wb_sunny_outlined
+                          : Icons.nightlight_outlined,
+                      color: s.fg1,
+                      size: 22,
+                    ),
+                    onPressed: () =>
+                        themeMode.toggle(platformBrightness),
+                  );
+                },
+              ),
+              IconButton(
+                icon: Icon(Icons.tune, color: s.fg1, size: 22),
+                tooltip: 'Prayer settings',
+                onPressed: onTapSettings,
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+        // Decorative strap-rule divider beneath the header.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            RawTokens.sp8,
+            0,
+            RawTokens.sp8,
+            RawTokens.sp2,
+          ),
+          child: StrapRule(color: s.fg3, accent: s.highlight, opacity: 0.55),
+        ),
+      ],
     );
   }
 }
@@ -258,6 +301,7 @@ class _PrayerCard extends StatelessWidget {
     final String coordLabel = _formatCoords(location!);
 
     final SakinaTokens s = context.sakina;
+    final String arabicName = _arabicNameFor(next.name);
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(RawTokens.radiusMd),
@@ -265,98 +309,145 @@ class _PrayerCard extends StatelessWidget {
         onTap: () => _openAllTimesSheet(context, today, now, next.name),
         borderRadius: BorderRadius.circular(RawTokens.radiusMd),
         child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: RawTokens.sp6,
-            vertical: 22,
-          ),
           decoration: BoxDecoration(
             color: s.bgRaised,
             borderRadius: BorderRadius.circular(RawTokens.radiusMd),
             boxShadow: s.shadowWhisper,
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    if (isNow)
-                      _NowPill(color: s.accent)
-                    else
-                      _NextPill(color: s.fg3),
-                    const SizedBox(height: 6),
-                    Text(
-                      nameLabel,
-                      style: TextStyle(
-                        fontFamily: RawTokens.fontDisplay,
-                        fontSize: 32,
-                        color: s.fg1,
-                        letterSpacing: -0.018 * 32,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      coordLabel,
-                      style: TextStyle(
-                        fontFamily: RawTokens.fontUi,
-                        fontSize: RawTokens.fs12,
-                        color: s.fg3,
-                      ),
-                    ),
-                  ],
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+            child: Stack(
+              children: <Widget>[
+                // Tazhib corner motif at top-right.
+                Positioned(
+                  top: -2,
+                  right: -2,
+                  child: TazhibCorner(
+                    size: 64,
+                    color: s.highlight,
+                    secondary: s.fg3,
+                  ),
                 ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: <Widget>[
-                  Text(
-                    timeLabel,
-                    style: TextStyle(
-                      fontFamily: RawTokens.fontDisplay,
-                      fontSize: 36,
-                      color: s.fg1,
-                      letterSpacing: -0.02 * 36,
-                      height: 1.0,
-                      fontFeatures: const <FontFeature>[
-                        FontFeature.tabularFigures(),
-                      ],
-                    ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    RawTokens.sp6,
+                    20,
+                    RawTokens.sp6,
+                    16,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    countdownLabel,
-                    style: TextStyle(
-                      fontFamily: RawTokens.fontUi,
-                      fontSize: RawTokens.fs12,
-                      color: s.fg3,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(
-                        'see all',
-                        style: TextStyle(
-                          fontFamily: RawTokens.fontUi,
-                          fontSize: 11,
-                          color: s.fg3,
-                          letterSpacing: 0.04 * 11,
-                        ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: <Widget>[
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                if (isNow)
+                                  _NowPill(color: s.accent)
+                                else
+                                  _NextPill(color: s.fg3),
+                                const SizedBox(height: 8),
+                                Text(
+                                  nameLabel,
+                                  style: TextStyle(
+                                    fontFamily: RawTokens.fontDisplay,
+                                    fontSize: 32,
+                                    color: s.fg1,
+                                    letterSpacing: -0.018 * 32,
+                                    height: 1.0,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Directionality(
+                                  textDirection: TextDirection.rtl,
+                                  child: Text(
+                                    arabicName,
+                                    style: TextStyle(
+                                      fontFamily: RawTokens.fontArabicDisplay,
+                                      fontSize: 18,
+                                      color: s.fg3,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: <Widget>[
+                                    Icon(
+                                      Icons.location_on_outlined,
+                                      size: 11,
+                                      color: s.fg3,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      coordLabel,
+                                      style: TextStyle(
+                                        fontFamily: RawTokens.fontUi,
+                                        fontSize: 11,
+                                        color: s.fg3,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: <Widget>[
+                              Text(
+                                timeLabel,
+                                style: TextStyle(
+                                  fontFamily: RawTokens.fontDisplay,
+                                  fontSize: 40,
+                                  color: s.fg1,
+                                  letterSpacing: -0.025 * 40,
+                                  height: 1.0,
+                                  fontFeatures: const <FontFeature>[
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                countdownLabel,
+                                style: TextStyle(
+                                  fontFamily: RawTokens.fontUi,
+                                  fontSize: 11,
+                                  color: s.highlight,
+                                  letterSpacing: 0.04 * 11,
+                                  fontFeatures: const <FontFeature>[
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 3),
-                      Icon(Icons.chevron_right, size: 14, color: s.fg3),
+                      const SizedBox(height: 16),
+                      _PrayerTimeline(today: today, now: now),
                     ],
                   ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  static String _arabicNameFor(Prayer p) => switch (p) {
+        Prayer.fajr => 'الفجر',
+        Prayer.sunrise => 'الشروق',
+        Prayer.dhuhr => 'الظهر',
+        Prayer.asr => 'العصر',
+        Prayer.maghrib => 'المغرب',
+        Prayer.isha => 'العشاء',
+      };
 
   ({Prayer name, DateTime at})? _peekTomorrowFajr() {
     if (location == null) return null;
@@ -542,66 +633,135 @@ class _Dot extends StatelessWidget {
       );
 }
 
-class _DuaCard extends StatelessWidget {
+/// 3-duʿāʾ carousel from the design. Tap a dot to switch.
+class _DuaCard extends StatefulWidget {
   const _DuaCard();
+
+  @override
+  State<_DuaCard> createState() => _DuaCardState();
+}
+
+class _DuaCardState extends State<_DuaCard> {
+  static const List<({String ar, String tr, String ref})> _duas =
+      <({String ar, String tr, String ref})>[
+    (
+      ar: 'رَبِّ زِدْنِي عِلْمًا',
+      tr: 'My Lord, increase me in knowledge.',
+      ref: 'Ṭā Hā · 20 : 114',
+    ),
+    (
+      ar: 'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً',
+      tr: 'Our Lord, grant us good in this world.',
+      ref: 'Al-Baqarah · 2 : 201',
+    ),
+    (
+      ar: 'حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ',
+      tr: 'Sufficient for us is Allāh, and He is the best Disposer.',
+      ref: 'Āl ʿImrān · 3 : 173',
+    ),
+  ];
+
+  int _index = 0;
 
   @override
   Widget build(BuildContext context) {
     final SakinaTokens s = context.sakina;
+    final ({String ar, String tr, String ref}) d = _duas[_index];
     return Container(
-      padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: s.bgRaised,
         borderRadius: BorderRadius.circular(RawTokens.radiusMd),
         boxShadow: s.shadowWhisper,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            'duʿāʾ of the day',
-            style: TextStyle(
-              fontFamily: RawTokens.fontUi,
-              fontSize: 11,
-              color: s.fg3,
-              letterSpacing: 0.04 * 11,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Directionality(
-            textDirection: TextDirection.rtl,
-            child: Text(
-              'رَبِّ زِدْنِي عِلْمًا',
-              style: TextStyle(
-                fontFamily: RawTokens.fontArabicBody,
-                fontSize: RawTokens.fs22,
-                color: s.fg1,
-                height: RawTokens.lhLoose,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+        child: Stack(
+          children: <Widget>[
+            // Faint jali lattice over the entire card.
+            Positioned.fill(
+              child: IgnorePointer(
+                child: JaliLattice(color: s.fg3, opacity: 0.08),
               ),
-              textAlign: TextAlign.right,
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'My Lord, increase me in knowledge.',
-            style: TextStyle(
-              fontFamily: RawTokens.fontUi,
-              fontSize: RawTokens.fs14,
-              color: s.fg2,
-              fontStyle: FontStyle.italic,
-              height: 1.5,
+            Padding(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: <Widget>[
+                      Text(
+                        'duʿāʾ of the day',
+                        style: TextStyle(
+                          fontFamily: RawTokens.fontUi,
+                          fontSize: 11,
+                          color: s.fg3,
+                          letterSpacing: 0.06 * 11,
+                        ),
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          for (int i = 0; i < _duas.length; i++) ...<Widget>[
+                            GestureDetector(
+                              onTap: () => setState(() => _index = i),
+                              child: Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: i == _index
+                                      ? s.accent
+                                      : s.fg3.withValues(alpha: 0.35),
+                                ),
+                              ),
+                            ),
+                            if (i < _duas.length - 1) const SizedBox(width: 6),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: Text(
+                      d.ar,
+                      style: TextStyle(
+                        fontFamily: RawTokens.fontArabicBody,
+                        fontSize: 26,
+                        color: s.fg1,
+                        height: RawTokens.lhLoose,
+                      ),
+                      textAlign: TextAlign.right,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    d.tr,
+                    style: TextStyle(
+                      fontFamily: RawTokens.fontUi,
+                      fontSize: RawTokens.fs14,
+                      color: s.fg2,
+                      fontStyle: FontStyle.italic,
+                      height: 1.55,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    d.ref,
+                    style: TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 11,
+                      color: s.fg3,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Ṭā Hā · 20 : 114',
-            style: TextStyle(
-              fontFamily: 'monospace',
-              fontSize: 11,
-              color: s.fg3,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -776,6 +936,121 @@ class _BookmarkCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 5-prayer timeline strip — rendered at the bottom of the prayer card.
+/// Each pip is a small bar; the current "now" prayer is the tallest +
+/// teal; passed prayers fade to desert-rock; upcoming sit in cream.
+class _PrayerTimeline extends StatelessWidget {
+  const _PrayerTimeline({required this.today, required this.now});
+
+  final DailyTimes today;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final SakinaTokens s = context.sakina;
+    final ({Prayer name, DateTime at})? next = today.nextAfter(now);
+    final List<({Prayer name, DateTime at})> rows =
+        <({Prayer name, DateTime at})>[
+      (name: Prayer.fajr, at: today.fajr),
+      (name: Prayer.dhuhr, at: today.dhuhr),
+      (name: Prayer.asr, at: today.asr),
+      (name: Prayer.maghrib, at: today.maghrib),
+      (name: Prayer.isha, at: today.isha),
+    ];
+
+    return Row(
+      children: <Widget>[
+        for (int i = 0; i < rows.length; i++) ...<Widget>[
+          Expanded(
+            child: _TimelinePip(
+              prayer: rows[i],
+              now: now,
+              isNext: next != null && next.name == rows[i].name,
+              fg1: s.fg1,
+              fg3: s.fg3,
+              accent: s.accent,
+              passed: s.fg3.withValues(alpha: 0.55),
+              upcoming: s.fgMuted.withValues(alpha: 0.5),
+            ),
+          ),
+          if (i < rows.length - 1) const SizedBox(width: 6),
+        ],
+      ],
+    );
+  }
+}
+
+class _TimelinePip extends StatelessWidget {
+  const _TimelinePip({
+    required this.prayer,
+    required this.now,
+    required this.isNext,
+    required this.fg1,
+    required this.fg3,
+    required this.accent,
+    required this.passed,
+    required this.upcoming,
+  });
+
+  final ({Prayer name, DateTime at}) prayer;
+  final DateTime now;
+  final bool isNext;
+  final Color fg1;
+  final Color fg3;
+  final Color accent;
+  final Color passed;
+  final Color upcoming;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool hasPassed = prayer.at.isBefore(now) && !isNext;
+    final Color barColor =
+        isNext ? accent : (hasPassed ? passed : upcoming);
+    final double barHeight = isNext ? 6 : 3;
+    return Column(
+      children: <Widget>[
+        Container(
+          width: double.infinity,
+          height: barHeight,
+          decoration: BoxDecoration(
+            color: barColor,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          _shortLabel(prayer.name),
+          style: TextStyle(
+            fontFamily: RawTokens.fontUi,
+            fontSize: 9,
+            color: isNext ? fg1 : fg3,
+            letterSpacing: 0.02 * 9,
+          ),
+        ),
+        const SizedBox(height: 1),
+        Text(
+          DateFormat('h:mm').format(prayer.at.toLocal()),
+          style: TextStyle(
+            fontFamily: RawTokens.fontUi,
+            fontSize: 9,
+            color: fg3,
+            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _shortLabel(Prayer p) => switch (p) {
+        Prayer.fajr => 'Fajr',
+        Prayer.sunrise => 'Sun',
+        Prayer.dhuhr => 'Ẓuhr',
+        Prayer.asr => 'ʿAṣr',
+        Prayer.maghrib => 'Maghrib',
+        Prayer.isha => 'ʿIshāʾ',
+      };
 }
 
 /// Bottom sheet listing today's five prayer times + sunrise, with the

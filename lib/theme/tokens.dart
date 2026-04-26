@@ -33,14 +33,17 @@ abstract final class RawTokens {
   static const Color clay = Color(0xFFB07A4A);
   static const Color parchment = Color(0xFFEFE3C8);
 
-  // ─── DARK MODE FOREGROUNDS (warm cream ladder on warm-midnight) ──
-  static const Color darkFg1 = Color(0xFFF0E8DC);
-  static const Color darkFg2 = Color(0xFFCDBFAE);
-  static const Color darkFg3 = Color(0xFF958572);
-  static const Color darkFgMuted = Color(0xFF6E6356);
-  static const Color darkBgRaised = Color(0xFF221C18);
-  static const Color darkBgSunken = Color(0xFF0F0B09);
-  static const Color darkBgQuran = Color(0xFF1E1813);
+  // ─── DARK MODE — walnut/coffee ladder (NOT black) ────────────────
+  // Values from the design CSS's `[data-theme="dark"]` block.
+  // "Black is a deep clay, not gunmetal."
+  static const Color darkBg = Color(0xFF2A1F18); // walnut
+  static const Color darkBgRaised = Color(0xFF382A20); // raised brown
+  static const Color darkBgSunken = Color(0xFF1E150F);
+  static const Color darkBgQuran = Color(0xFF2F231A);
+  static const Color darkFg1 = Color(0xFFF2E6D2);
+  static const Color darkFg2 = Color(0xFFD6C4A8);
+  static const Color darkFg3 = Color(0xFF9C8770);
+  static const Color darkFgMuted = Color(0xFF6E5C48);
   static const Color darkAccent = Color(0xFF5FB0AC);
   static const Color darkAccentHover = Color(0xFF7CC4C1);
   static const Color darkHighlight = Color(0xFFE0B05C);

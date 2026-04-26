@@ -24,12 +24,13 @@ class SakinaApp extends StatefulWidget {
 }
 
 class _SakinaAppState extends State<SakinaApp> {
-  final ThemeModeController _themeController = ThemeModeController();
+  late final ThemeModeController _themeController;
   late final GoRouter _router;
 
   @override
   void initState() {
     super.initState();
+    _themeController = widget.services.themeMode;
     _router = _buildRouter();
   }
 

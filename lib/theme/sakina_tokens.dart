@@ -88,7 +88,7 @@ class SakinaTokens extends ThemeExtension<SakinaTokens> {
   /// Dark mode — `:root[data-theme="dark"]` in the CSS.
   /// Warm near-black ladder. Never `#0F172A` cold.
   static SakinaTokens dark() => SakinaTokens(
-        bg: RawTokens.warmMidnight,
+        bg: RawTokens.darkBg,
         bgRaised: RawTokens.darkBgRaised,
         bgSunken: RawTokens.darkBgSunken,
         bgQuran: RawTokens.darkBgQuran,
