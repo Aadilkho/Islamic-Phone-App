@@ -112,7 +112,7 @@ class _SplashScreenState extends State<SplashScreen>
             Center(
               child: AnimatedBuilder(
                 animation: _reveal,
-                builder: (BuildContext context, _) => Opacity(
+                builder: (BuildContext context, Widget? child) => Opacity(
                   opacity: _reveal.value,
                   child: Transform.translate(
                     offset: Offset(0, (1 - _reveal.value) * 8),
