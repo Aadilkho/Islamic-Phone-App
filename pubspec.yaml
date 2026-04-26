@@ -61,6 +61,7 @@ flutter:
     - assets/motifs/
     - assets/brand/
     - assets/content/
+    - assets/quran/
 
   # Fonts are loaded via google_fonts at runtime — no bundled .ttf files yet.
   # When we ship for offline, download them and register here.

@@ -8,6 +8,7 @@ import '../core/app_routes.dart';
 import '../core/branding.dart';
 import '../core/strings_en.dart';
 import '../features/prayer_times/prayer_times_service.dart';
+import '../features/quran/quran_repository.dart';
 import '../services/habits_repository.dart';
 import '../services/location_service.dart';
 import '../services/prayer_settings_controller.dart';
@@ -127,7 +128,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           .countFor(HabitKind.tasbih, _now),
                     ),
                     const SizedBox(height: RawTokens.sp3 + 2),
-                    const _BookmarkCard(),
+                    _BookmarkCard(onOpen: () => context.go(AppRoutes.quran)),
                   ],
                 ),
               ),
@@ -851,89 +852,199 @@ class _TasbihQuick extends StatelessWidget {
   }
 }
 
+/// "Last read" card — driven by the QuranRepository's persisted pointer.
+/// If the user has never opened the Quran reader, the card shows a
+/// gentle "open Quran" prompt instead.
 class _BookmarkCard extends StatelessWidget {
-  const _BookmarkCard();
+  const _BookmarkCard({required this.onOpen});
+
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
     final SakinaTokens s = context.sakina;
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: s.bgRaised,
+    final QuranRepository repo = SakinaServices.of(context).quran;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+      child: InkWell(
+        onTap: onOpen,
         borderRadius: BorderRadius.circular(RawTokens.radiusMd),
-        boxShadow: s.shadowWhisper,
+        child: AnimatedBuilder(
+          animation: repo,
+          builder: (BuildContext context, _) {
+            final QuranBookmark? lastRead = repo.lastRead;
+            return Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: s.bgRaised,
+                borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+                boxShadow: s.shadowWhisper,
+              ),
+              child: lastRead == null
+                  ? _BookmarkEmpty(s: s)
+                  : _BookmarkPopulated(s: s, repo: repo, bookmark: lastRead),
+            );
+          },
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: <Widget>[
-              Text(
-                'last read',
-                style: TextStyle(
-                  fontFamily: RawTokens.fontUi,
-                  fontSize: 11,
-                  color: s.fg3,
-                  letterSpacing: 0.04 * 11,
-                ),
-              ),
-              Text(
-                '2 : 255',
-                style: TextStyle(
-                  fontFamily: RawTokens.fontUi,
-                  fontSize: RawTokens.fs12,
-                  color: s.fg3,
-                  fontFeatures: const <FontFeature>[
-                    FontFeature.tabularFigures(),
-                  ],
-                ),
-              ),
-            ],
+    );
+  }
+}
+
+class _BookmarkEmpty extends StatelessWidget {
+  const _BookmarkEmpty({required this.s});
+  final SakinaTokens s;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          'Quran',
+          style: TextStyle(
+            fontFamily: RawTokens.fontUi,
+            fontSize: 11,
+            color: s.fg3,
+            letterSpacing: 0.04 * 11,
           ),
-          const SizedBox(height: 6),
-          Text(
-            'Āyat al-Kursī',
-            style: TextStyle(
-              fontFamily: RawTokens.fontDisplay,
-              fontSize: RawTokens.fs22,
-              color: s.fg1,
-              letterSpacing: -0.015 * RawTokens.fs22,
-            ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Open the reader',
+          style: TextStyle(
+            fontFamily: RawTokens.fontDisplay,
+            fontSize: RawTokens.fs22,
+            color: s.fg1,
+            letterSpacing: -0.015 * RawTokens.fs22,
           ),
-          const SizedBox(height: RawTokens.sp3),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: LinearProgressIndicator(
-                    minHeight: 3,
-                    value: 0.38,
-                    backgroundColor: RawTokens.creamedOat,
-                    valueColor: AlwaysStoppedAnimation<Color>(s.accent),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '114 sūrahs, full Arabic + English',
+          style: TextStyle(
+            fontFamily: RawTokens.fontUi,
+            fontSize: 12,
+            color: s.fg3,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BookmarkPopulated extends StatelessWidget {
+  const _BookmarkPopulated({
+    required this.s,
+    required this.repo,
+    required this.bookmark,
+  });
+
+  final SakinaTokens s;
+  final QuranRepository repo;
+  final QuranBookmark bookmark;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<Surah>>(
+      future: repo.surahs(),
+      builder: (BuildContext context, AsyncSnapshot<List<Surah>> snap) {
+        final Surah? surah = snap.data?.firstWhere(
+          (Surah s) => s.id == bookmark.surahId,
+          orElse: () => Surah(
+            id: bookmark.surahId,
+            name: '—',
+            transliteration: 'Sūrah ${bookmark.surahId}',
+            translation: '',
+            type: 'meccan',
+            totalVerses: 0,
+          ),
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: <Widget>[
+                Text(
+                  'last read',
+                  style: TextStyle(
+                    fontFamily: RawTokens.fontUi,
+                    fontSize: 11,
+                    color: s.fg3,
+                    letterSpacing: 0.04 * 11,
                   ),
                 ),
+                Text(
+                  '${bookmark.surahId} : ${bookmark.ayahId}',
+                  style: TextStyle(
+                    fontFamily: RawTokens.fontUi,
+                    fontSize: RawTokens.fs12,
+                    color: s.fg3,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              surah?.transliteration ?? 'Sūrah ${bookmark.surahId}',
+              style: TextStyle(
+                fontFamily: RawTokens.fontDisplay,
+                fontSize: RawTokens.fs22,
+                color: s.fg1,
+                letterSpacing: -0.015 * RawTokens.fs22,
               ),
-              const SizedBox(width: 10),
+            ),
+            if (surah != null && surah.translation.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 2),
               Text(
-                'juz 3',
+                surah.translation,
                 style: TextStyle(
                   fontFamily: RawTokens.fontUi,
-                  fontSize: 11,
+                  fontSize: 12,
                   color: s.fg3,
-                  fontFeatures: const <FontFeature>[
-                    FontFeature.tabularFigures(),
-                  ],
                 ),
               ),
             ],
-          ),
-        ],
-      ),
+            if (surah != null && surah.totalVerses > 0) ...<Widget>[
+              const SizedBox(height: RawTokens.sp3),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(2),
+                      child: LinearProgressIndicator(
+                        minHeight: 3,
+                        value: (bookmark.ayahId / surah.totalVerses)
+                            .clamp(0.0, 1.0),
+                        backgroundColor: s.divider,
+                        valueColor:
+                            AlwaysStoppedAnimation<Color>(s.accent),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    'āyah ${bookmark.ayahId} / ${surah.totalVerses}',
+                    style: TextStyle(
+                      fontFamily: RawTokens.fontUi,
+                      fontSize: 11,
+                      color: s.fg3,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }
