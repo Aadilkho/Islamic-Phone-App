@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
+import '../core/app_routes.dart';
 import '../features/streaks/streak_rules.dart';
 import '../services/habits_repository.dart';
 import '../services/sakina_services.dart';
@@ -104,7 +106,13 @@ class _HabitsHeader extends StatelessWidget {
               ],
             ),
           ),
-          Icon(Icons.settings_outlined, color: s.fg2, size: 22),
+          IconButton(
+            tooltip: 'Settings',
+            padding: EdgeInsets.zero,
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.settings_outlined, color: s.fg2, size: 22),
+            onPressed: () => context.go(AppRoutes.settings),
+          ),
         ],
       ),
     );

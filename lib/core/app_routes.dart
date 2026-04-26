@@ -7,4 +7,5 @@ abstract final class AppRoutes {
   static const String tasbih = '/tasbih';
   static const String quran = '/quran';
   static const String habits = '/habits';
+  static const String settings = '/settings';
 }

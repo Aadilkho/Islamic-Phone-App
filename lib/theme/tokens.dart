@@ -117,12 +117,12 @@ abstract final class RawTokens {
   //                     0 8px 24px -12px rgba(43,36,32,0.08)
   static final List<BoxShadow> shadowWhisper = <BoxShadow>[
     BoxShadow(
-      color: const Color(0xFF2B2420).withOpacity(0.04),
+      color: const Color(0xFF2B2420).withValues(alpha: 0.04),
       blurRadius: 2,
       offset: const Offset(0, 1),
     ),
     BoxShadow(
-      color: const Color(0xFF2B2420).withOpacity(0.08),
+      color: const Color(0xFF2B2420).withValues(alpha: 0.08),
       blurRadius: 24,
       spreadRadius: -12,
       offset: const Offset(0, 8),
@@ -133,12 +133,12 @@ abstract final class RawTokens {
   //                  0 16px 40px -18px rgba(43,36,32,0.14)
   static final List<BoxShadow> shadowLift = <BoxShadow>[
     BoxShadow(
-      color: const Color(0xFF2B2420).withOpacity(0.06),
+      color: const Color(0xFF2B2420).withValues(alpha: 0.06),
       blurRadius: 4,
       offset: const Offset(0, 2),
     ),
     BoxShadow(
-      color: const Color(0xFF2B2420).withOpacity(0.14),
+      color: const Color(0xFF2B2420).withValues(alpha: 0.14),
       blurRadius: 40,
       spreadRadius: -18,
       offset: const Offset(0, 16),

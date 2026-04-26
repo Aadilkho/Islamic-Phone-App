@@ -43,7 +43,7 @@ class SakinaBottomNav extends StatelessWidget {
             RawTokens.sp6,
           ),
           decoration: BoxDecoration(
-            color: s.bg.withOpacity(0.82),
+            color: s.bg.withValues(alpha: 0.82),
             border: Border(top: BorderSide(color: s.hairline, width: 1)),
           ),
           child: Row(

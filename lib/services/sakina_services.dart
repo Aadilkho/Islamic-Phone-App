@@ -5,6 +5,7 @@ import '../features/quran/quran_repository.dart';
 import '../theme/theme_mode_controller.dart';
 import 'habits_repository.dart';
 import 'location_service.dart';
+import 'notification_service.dart';
 import 'prayer_settings_controller.dart';
 
 /// Tiny service locator, surfaced via [InheritedWidget] so any descendant
@@ -20,6 +21,7 @@ class SakinaServices {
     required this.habits,
     required this.themeMode,
     required this.quran,
+    required this.notifications,
   });
 
   final SakinaDatabase db;
@@ -28,6 +30,7 @@ class SakinaServices {
   final HabitsRepository habits;
   final ThemeModeController themeMode;
   final QuranRepository quran;
+  final NotificationService notifications;
 
   /// Async factory — opens the DB connection and constructs service
   /// singletons. Call once from `main()` before `runApp`.
@@ -37,6 +40,7 @@ class SakinaServices {
     final HabitsRepository habits = await HabitsRepository.load();
     final ThemeModeController themeMode = await ThemeModeController.load();
     final QuranRepository quran = await QuranRepository.load();
+    final NotificationService notifications = await NotificationService.init();
     return SakinaServices(
       db: SakinaDatabase(),
       location: LocationService(),
@@ -44,6 +48,7 @@ class SakinaServices {
       habits: habits,
       themeMode: themeMode,
       quran: quran,
+      notifications: notifications,
     );
   }
 
@@ -53,6 +58,7 @@ class SakinaServices {
     habits.dispose();
     themeMode.dispose();
     quran.dispose();
+    notifications.dispose();
   }
 
   /// Retrieve the service bundle from the widget tree. Throws if no

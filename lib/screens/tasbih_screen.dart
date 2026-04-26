@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:go_router/go_router.dart';
+
+import '../core/app_routes.dart';
 import '../services/habits_repository.dart';
 import '../services/sakina_services.dart';
 import '../theme/sakina_tokens.dart';
@@ -143,8 +146,17 @@ class _TasbihScreenState extends State<TasbihScreen>
                 SakinaTopBar(
                   title: 'Tasbīḥ',
                   subtitle: current.meaning,
-                  trailing:
-                      Icon(Icons.settings_outlined, color: s.fg2, size: 20),
+                  trailing: IconButton(
+                    tooltip: 'Settings',
+                    padding: EdgeInsets.zero,
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(
+                      Icons.settings_outlined,
+                      color: s.fg2,
+                      size: 20,
+                    ),
+                    onPressed: () => context.go(AppRoutes.settings),
+                  ),
                 ),
                 const SizedBox(height: RawTokens.sp2),
                 AnimatedBuilder(

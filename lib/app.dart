@@ -13,6 +13,7 @@ import 'screens/qiblah_screen.dart';
 import 'screens/tasbih_screen.dart';
 import 'screens/quran_screen.dart';
 import 'screens/habits_screen.dart';
+import 'screens/settings_screen.dart';
 
 class SakinaApp extends StatefulWidget {
   const SakinaApp({required this.services, super.key});
@@ -41,6 +42,10 @@ class _SakinaAppState extends State<SakinaApp> {
         GoRoute(
           path: AppRoutes.splash,
           builder: (BuildContext c, _) => const SplashScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.settings,
+          builder: (BuildContext c, _) => const SettingsScreen(),
         ),
         ShellRoute(
           builder: (BuildContext c, GoRouterState s, Widget child) =>

@@ -107,12 +107,12 @@ class SakinaTokens extends ThemeExtension<SakinaTokens> {
         overlayScrim: const Color(0x8C000000), // black @ 55%
         shadowWhisper: <BoxShadow>[
           BoxShadow(
-            color: Colors.black.withOpacity(0.30),
+            color: Colors.black.withValues(alpha: 0.30),
             blurRadius: 2,
             offset: const Offset(0, 1),
           ),
           BoxShadow(
-            color: Colors.black.withOpacity(0.55),
+            color: Colors.black.withValues(alpha: 0.55),
             blurRadius: 24,
             spreadRadius: -12,
             offset: const Offset(0, 8),
@@ -120,12 +120,12 @@ class SakinaTokens extends ThemeExtension<SakinaTokens> {
         ],
         shadowLift: <BoxShadow>[
           BoxShadow(
-            color: Colors.black.withOpacity(0.40),
+            color: Colors.black.withValues(alpha: 0.40),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
           BoxShadow(
-            color: Colors.black.withOpacity(0.70),
+            color: Colors.black.withValues(alpha: 0.70),
             blurRadius: 40,
             spreadRadius: -18,
             offset: const Offset(0, 16),
