@@ -662,12 +662,27 @@ class _DuaCardState extends State<_DuaCard> {
     ),
   ];
 
+  late final PageController _pages = PageController();
   int _index = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _goTo(int i) {
+    if (!_pages.hasClients) return;
+    _pages.animateToPage(
+      i,
+      duration: RawTokens.durBase,
+      curve: RawTokens.easeSettle,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final SakinaTokens s = context.sakina;
-    final ({String ar, String tr, String ref}) d = _duas[_index];
     return Container(
       decoration: BoxDecoration(
         color: s.bgRaised,
@@ -678,14 +693,13 @@ class _DuaCardState extends State<_DuaCard> {
         borderRadius: BorderRadius.circular(RawTokens.radiusMd),
         child: Stack(
           children: <Widget>[
-            // Faint jali lattice over the entire card.
             Positioned.fill(
               child: IgnorePointer(
-                child: JaliLattice(color: s.fg3, opacity: 0.08),
+                child: GirihLattice(color: s.fg3, opacity: 0.08),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(22),
+              padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -706,56 +720,83 @@ class _DuaCardState extends State<_DuaCard> {
                         children: <Widget>[
                           for (int i = 0; i < _duas.length; i++) ...<Widget>[
                             GestureDetector(
-                              onTap: () => setState(() => _index = i),
-                              child: Container(
-                                width: 6,
-                                height: 6,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: i == _index
-                                      ? s.accent
-                                      : s.fg3.withValues(alpha: 0.35),
+                              onTap: () => _goTo(i),
+                              behavior: HitTestBehavior.opaque,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 3,
+                                  vertical: 4,
+                                ),
+                                child: Container(
+                                  width: i == _index ? 16 : 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(3),
+                                    color: i == _index
+                                        ? s.accent
+                                        : s.fg3.withValues(alpha: 0.35),
+                                  ),
                                 ),
                               ),
                             ),
-                            if (i < _duas.length - 1) const SizedBox(width: 6),
                           ],
                         ],
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  Directionality(
-                    textDirection: TextDirection.rtl,
-                    child: Text(
-                      d.ar,
-                      style: TextStyle(
-                        fontFamily: RawTokens.fontArabicBody,
-                        fontSize: 26,
-                        color: s.fg1,
-                        height: RawTokens.lhLoose,
-                      ),
-                      textAlign: TextAlign.right,
-                    ),
-                  ),
                   const SizedBox(height: 10),
-                  Text(
-                    d.tr,
-                    style: TextStyle(
-                      fontFamily: RawTokens.fontUi,
-                      fontSize: RawTokens.fs14,
-                      color: s.fg2,
-                      fontStyle: FontStyle.italic,
-                      height: 1.55,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    d.ref,
-                    style: TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 11,
-                      color: s.fg3,
+                  // Fixed-height swipeable page so the parent ListView
+                  // doesn't fight the horizontal pan.
+                  SizedBox(
+                    height: 170,
+                    child: PageView.builder(
+                      controller: _pages,
+                      onPageChanged: (int i) => setState(() => _index = i),
+                      itemCount: _duas.length,
+                      itemBuilder: (BuildContext context, int i) {
+                        final ({String ar, String tr, String ref}) d =
+                            _duas[i];
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Directionality(
+                              textDirection: TextDirection.rtl,
+                              child: Text(
+                                d.ar,
+                                style: TextStyle(
+                                  fontFamily: RawTokens.fontArabicBody,
+                                  fontSize: 24,
+                                  color: s.fg1,
+                                  height: 1.7,
+                                ),
+                                textAlign: TextAlign.right,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              d.tr,
+                              style: TextStyle(
+                                fontFamily: RawTokens.fontUi,
+                                fontSize: RawTokens.fs14,
+                                color: s.fg2,
+                                fontStyle: FontStyle.italic,
+                                height: 1.5,
+                              ),
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const Spacer(),
+                            Text(
+                              d.ref,
+                              style: TextStyle(
+                                fontFamily: 'monospace',
+                                fontSize: 11,
+                                color: s.fg3,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ],

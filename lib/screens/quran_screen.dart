@@ -1,10 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../features/quran/quran_repository.dart';
 import '../services/sakina_services.dart';
 import '../theme/sakina_tokens.dart';
 import '../theme/tokens.dart';
-import '../widgets/motifs/eight_point_star.dart';
 import '../widgets/motifs/islamic_motifs.dart';
 
 /// Quran reader — full corpus (Arabic + English), surah list → ayah view,
@@ -284,9 +285,11 @@ class _SurahRow extends StatelessWidget {
                     child: Stack(
                       alignment: Alignment.center,
                       children: <Widget>[
-                        EightPointStar(
-                          size: 38,
-                          color: s.fg3.withValues(alpha: 0.4),
+                        CustomPaint(
+                          size: const Size(38, 38),
+                          painter: _OctagonBadgePainter(
+                            color: s.fg3.withValues(alpha: 0.55),
+                          ),
                         ),
                         Text(
                           '${surah.id}',
@@ -598,10 +601,12 @@ class _AyahBlock extends StatelessWidget {
             children: <Widget>[
               Row(
                 children: <Widget>[
-                  EightPointStar(
-                    size: 18,
-                    color: isBookmarked ? s.highlight : s.fg3,
-                    filled: isBookmarked,
+                  CustomPaint(
+                    size: const Size(18, 18),
+                    painter: _AyahMarkerPainter(
+                      color: isBookmarked ? s.highlight : s.fg3,
+                      filled: isBookmarked,
+                    ),
                   ),
                   const SizedBox(width: RawTokens.sp2),
                   Text(
@@ -749,4 +754,88 @@ class _ToolbarAction extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Octagonal frame for the surah-list number badge. No points / no
+/// inflected vertices — just an even-sided octagon outline.
+class _OctagonBadgePainter extends CustomPainter {
+  _OctagonBadgePainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset c = size.center(Offset.zero);
+    final double r = size.width / 2;
+    final Path oct = Path();
+    for (int i = 0; i < 8; i++) {
+      final double a = i * math.pi / 4 - math.pi / 8;
+      final Offset p = c + Offset(math.cos(a) * r, math.sin(a) * r);
+      if (i == 0) {
+        oct.moveTo(p.dx, p.dy);
+      } else {
+        oct.lineTo(p.dx, p.dy);
+      }
+    }
+    oct.close();
+    canvas.drawPath(
+      oct,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _OctagonBadgePainter old) =>
+      old.color != color;
+}
+
+/// Ayah end-mark — a delicate floral medallion in the spirit of
+/// classical Quran manuscripts. Outer pleated ring + inner dot. No
+/// pointed star.
+class _AyahMarkerPainter extends CustomPainter {
+  _AyahMarkerPainter({required this.color, required this.filled});
+  final Color color;
+  final bool filled;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset c = size.center(Offset.zero);
+    final double r = size.width / 2 - 1;
+
+    if (filled) {
+      // Solid disc when bookmarked.
+      canvas.drawCircle(c, r, Paint()..color = color);
+      canvas.drawCircle(
+        c,
+        r * 0.45,
+        Paint()..color = Colors.white.withValues(alpha: 0.85),
+      );
+      return;
+    }
+
+    // Outline pleated medallion: two concentric circles + 8 short
+    // radial dashes between them (no pointed apex).
+    final Paint stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(c, r, stroke);
+    canvas.drawCircle(c, r * 0.55, stroke);
+    for (int i = 0; i < 8; i++) {
+      final double a = i * math.pi / 4;
+      final Offset inner =
+          c + Offset(math.cos(a) * r * 0.55, math.sin(a) * r * 0.55);
+      final Offset outer =
+          c + Offset(math.cos(a) * r * 0.95, math.sin(a) * r * 0.95);
+      canvas.drawLine(inner, outer, stroke);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _AyahMarkerPainter old) =>
+      old.color != color || old.filled != filled;
 }

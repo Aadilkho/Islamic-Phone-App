@@ -5,7 +5,6 @@ import '../core/app_routes.dart';
 import '../core/branding.dart';
 import '../theme/sakina_tokens.dart';
 import '../theme/tokens.dart';
-import '../widgets/motifs/eight_point_star.dart';
 import '../widgets/motifs/islamic_motifs.dart';
 
 /// Splash — Bismillah at top, large Shamsa rosette behind the wordmark,
@@ -135,9 +134,9 @@ class _SplashScreenState extends State<SplashScreen>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 36),
-                    EightPointStar(size: 18, color: s.highlight, filled: true),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 32),
+                    AccentDiamond(size: 10, color: s.highlight),
+                    const SizedBox(height: 22),
                     Text(
                       Branding.appName,
                       style: TextStyle(

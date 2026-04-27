@@ -4,13 +4,17 @@ import 'package:flutter/material.dart';
 
 /// Shared Islamic ornaments — pure CustomPainter widgets, no SVG runtime.
 ///
-/// Each motif here is a port of one component from the Sakīna design
-/// bundle's `motifs.jsx`. Keeping them together makes it easy to scan
-/// the catalog; if any one outgrows the file, split it out.
+/// Rule for this catalog: **interlocking polygons, not stars.** The
+/// classic Islamic geometric grammar is built from rhombi, pentagons,
+/// hexagons and decagons that tessellate into a "rosette". They read
+/// as star-shaped from a distance but every line is a polygon edge.
+/// We avoid solid 5- or 6-point star icons entirely.
 
-// ─── 16-point Shamsa rosette ─────────────────────────────────────────
+// ─── Shamsa (girih rosette, no inner star) ───────────────────────────
 
-/// Big focal rosette. Used behind the splash + Qiblah dial.
+/// Big focal medallion. Built from concentric rings of polygons —
+/// 16 outer leaf petals, 16 mid-ring rhombi, 8 inner trapezoids, and a
+/// central octagon. No inner 8-point star; no hexagram-like overlap.
 class Shamsa extends StatelessWidget {
   const Shamsa({
     super.key,
@@ -42,100 +46,130 @@ class Shamsa extends StatelessWidget {
 
 class _ShamsaPainter extends CustomPainter {
   _ShamsaPainter({required this.color, required this.accent});
-
   final Color color;
   final Color accent;
 
   @override
   void paint(Canvas canvas, Size size) {
     final Offset c = size.center(Offset.zero);
+    final double r = size.width / 2;
+
     final Paint stroke = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.9
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    final Paint accentStroke = Paint()
+    final Paint strokeAccent = Paint()
       ..color = accent
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.9
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    final Paint accentFill = Paint()
-      ..color = accent.withValues(alpha: 0.7)
+    final Paint fillAccent = Paint()
+      ..color = accent.withValues(alpha: 0.55)
       ..style = PaintingStyle.fill;
 
-    final double r = size.width / 2;
-    // Scale relative to design's 240x240 viewBox.
-    double s(double v) => v * (r / 120);
-
-    // Outer ring petals (16 leaves).
     canvas.save();
     canvas.translate(c.dx, c.dy);
+
+    // Far-outer thin ring (decorative).
+    canvas.drawCircle(
+      Offset.zero,
+      r * 0.97,
+      Paint()
+        ..color = color.withValues(alpha: 0.30)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.7,
+    );
+    canvas.drawCircle(
+      Offset.zero,
+      r * 0.92,
+      Paint()
+        ..color = color.withValues(alpha: 0.45)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.9,
+    );
+
+    // 16 outer leaf petals — slim almond curves arranged radially.
     for (int i = 0; i < 16; i++) {
       canvas.save();
-      canvas.rotate(i * 22.5 * math.pi / 180);
+      canvas.rotate(i * math.pi / 8);
       final Path petal = Path()
-        ..moveTo(0, s(-110))
-        ..cubicTo(s(4), s(-92), s(8), s(-80), 0, s(-66))
-        ..cubicTo(s(-8), s(-80), s(-4), s(-92), 0, s(-110))
-        ..close();
+        ..moveTo(0, -r * 0.92)
+        ..quadraticBezierTo(r * 0.05, -r * 0.78, 0, -r * 0.66)
+        ..quadraticBezierTo(-r * 0.05, -r * 0.78, 0, -r * 0.92);
       canvas.drawPath(petal, stroke);
       canvas.restore();
     }
-    canvas.restore();
 
-    // Mid 16-point star (alternating r=80, r=50).
-    final Path star = Path();
-    for (int i = 0; i < 32; i++) {
-      final double rr = i % 2 == 0 ? s(80) : s(50);
-      final double a = i * math.pi / 16 - math.pi / 2;
-      final Offset p = c + Offset(math.cos(a) * rr, math.sin(a) * rr);
+    // Mid-ring guide circle.
+    canvas.drawCircle(
+      Offset.zero,
+      r * 0.66,
+      Paint()
+        ..color = color.withValues(alpha: 0.35)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.7,
+    );
+    canvas.drawCircle(
+      Offset.zero,
+      r * 0.40,
+      Paint()
+        ..color = color.withValues(alpha: 0.35)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.7,
+    );
+
+    // Mid-ring rhombi: 16 thin diamonds laid radially between the
+    // outer petals and the middle circle.
+    for (int i = 0; i < 16; i++) {
+      canvas.save();
+      canvas.rotate(i * math.pi / 8);
+      final Path diamond = Path()
+        ..moveTo(0, -r * 0.62)
+        ..lineTo(r * 0.06, -r * 0.53)
+        ..lineTo(0, -r * 0.44)
+        ..lineTo(-r * 0.06, -r * 0.53)
+        ..close();
+      canvas.drawPath(diamond, stroke);
+      canvas.restore();
+    }
+
+    // Inner trapezoids: 8 wedges between the mid circle and the
+    // central octagon. Form an 8-fold rosette without ever drawing a
+    // star outline.
+    for (int i = 0; i < 8; i++) {
+      canvas.save();
+      canvas.rotate(i * math.pi / 4 + math.pi / 8);
+      final Path trap = Path()
+        ..moveTo(-r * 0.06, -r * 0.40)
+        ..lineTo(r * 0.06, -r * 0.40)
+        ..lineTo(r * 0.10, -r * 0.20)
+        ..lineTo(-r * 0.10, -r * 0.20)
+        ..close();
+      canvas.drawPath(trap, stroke);
+      canvas.restore();
+    }
+
+    // Central octagon.
+    final Path octagon = Path();
+    for (int i = 0; i < 8; i++) {
+      final double a = i * math.pi / 4 - math.pi / 8;
+      final Offset p = Offset(math.cos(a) * r * 0.18, math.sin(a) * r * 0.18);
       if (i == 0) {
-        star.moveTo(p.dx, p.dy);
+        octagon.moveTo(p.dx, p.dy);
       } else {
-        star.lineTo(p.dx, p.dy);
+        octagon.lineTo(p.dx, p.dy);
       }
     }
-    star.close();
-    canvas.drawPath(star, stroke);
+    octagon.close();
+    canvas.drawPath(octagon, strokeAccent);
 
-    // Inner 8-point star — accent.
-    final Path innerStar = Path()
-      ..moveTo(c.dx + s(0), c.dy + s(-44))
-      ..lineTo(c.dx + s(9), c.dy + s(-18))
-      ..lineTo(c.dx + s(36), c.dy + s(-18))
-      ..lineTo(c.dx + s(18), c.dy + s(0))
-      ..lineTo(c.dx + s(36), c.dy + s(18))
-      ..lineTo(c.dx + s(9), c.dy + s(18))
-      ..lineTo(c.dx + s(0), c.dy + s(44))
-      ..lineTo(c.dx + s(-9), c.dy + s(18))
-      ..lineTo(c.dx + s(-36), c.dy + s(18))
-      ..lineTo(c.dx + s(-18), c.dy + s(0))
-      ..lineTo(c.dx + s(-36), c.dy + s(-18))
-      ..lineTo(c.dx + s(-9), c.dy + s(-18))
-      ..close();
-    canvas.drawPath(innerStar, accentStroke);
-    canvas.drawCircle(c, s(14), accentStroke);
-    canvas.drawCircle(c, s(6), accentFill);
+    // Tiny accent dot at the very centre — the only solid mark.
+    canvas.drawCircle(Offset.zero, 2.5, fillAccent);
 
-    // Outer rings.
-    canvas.drawCircle(
-      c,
-      s(115),
-      Paint()
-        ..color = color.withValues(alpha: 0.4)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.9,
-    );
-    canvas.drawCircle(
-      c,
-      s(118),
-      Paint()
-        ..color = color.withValues(alpha: 0.25)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.9,
-    );
+    canvas.restore();
   }
 
   @override
@@ -145,7 +179,8 @@ class _ShamsaPainter extends CustomPainter {
 
 // ─── Vine border (rumi/islimi) ───────────────────────────────────────
 
-/// Repeating vine — used at top + bottom edges of the splash.
+/// Repeating vine — used at top + bottom edges of the splash. No stars
+/// or asterisks; just curving stems with small terminal dots.
 class VineBorder extends StatelessWidget {
   const VineBorder({
     super.key,
@@ -196,19 +231,11 @@ class _VineBorderPainter extends CustomPainter {
       ..strokeWidth = 0.5;
 
     final double midY = size.height / 2;
-    // Top + bottom lines.
     canvas.drawLine(
-      Offset(0, midY - 8),
-      Offset(size.width, midY - 8),
-      thin,
-    );
+        Offset(0, midY - 8), Offset(size.width, midY - 8), thin);
     canvas.drawLine(
-      Offset(0, midY + 8),
-      Offset(size.width, midY + 8),
-      thin,
-    );
+        Offset(0, midY + 8), Offset(size.width, midY + 8), thin);
 
-    // Repeating wave units, 28px wide, 40px stride.
     final int units = (size.width / 40).ceil();
     for (int i = 0; i < units; i++) {
       final double x = i * 40.0;
@@ -229,23 +256,19 @@ class _VineBorderPainter extends CustomPainter {
           ..strokeWidth = 0.7
           ..strokeCap = StrokeCap.round,
       );
-      // Centre dot.
       canvas.drawCircle(
-        Offset(x + 14, midY),
-        1.2,
-        Paint()..color = color,
-      );
+          Offset(x + 14, midY), 1.2, Paint()..color = color);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _VineBorderPainter old) => old.color != color;
+  bool shouldRepaint(covariant _VineBorderPainter old) =>
+      old.color != color;
 }
 
 // ─── Strap-weave rule with central diamond ───────────────────────────
 
-/// Decorative horizontal rule — twin lines with diamond markers + a
-/// central accent diamond. Used between header and content.
+/// Decorative horizontal rule — twin lines + a central accent diamond.
 class StrapRule extends StatelessWidget {
   const StrapRule({
     super.key,
@@ -288,17 +311,15 @@ class _StrapRulePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
 
-    // Two parallel lines (top + bottom strap), with a 100px central gap.
     final double cx = size.width / 2;
     final double y1 = size.height * 0.4;
     final double y2 = size.height * 0.75;
-    final double gapHalf = 50;
+    const double gapHalf = 50;
     canvas.drawLine(Offset(0, y1), Offset(cx - gapHalf, y1), line);
     canvas.drawLine(Offset(cx + gapHalf, y1), Offset(size.width, y1), line);
     canvas.drawLine(Offset(0, y2), Offset(cx - gapHalf, y2), line);
     canvas.drawLine(Offset(cx + gapHalf, y2), Offset(size.width, y2), line);
 
-    // Side diamond markers (small, color).
     void diamond(Offset o, double r, Paint p) {
       final Path d = Path()
         ..moveTo(o.dx, o.dy - r)
@@ -316,7 +337,6 @@ class _StrapRulePainter extends CustomPainter {
     diamond(Offset(cx - 40, size.height / 2), 5, sideDiamond);
     diamond(Offset(cx + 40, size.height / 2), 5, sideDiamond);
 
-    // Central diamond — accent, slightly larger, with a small filled dot.
     final Paint accentStroke = Paint()
       ..color = accent
       ..strokeWidth = 0.9
@@ -336,7 +356,7 @@ class _StrapRulePainter extends CustomPainter {
 
 // ─── Tazhib corner ───────────────────────────────────────────────────
 
-/// Illuminated manuscript corner — used on Quran header + Prayer card.
+/// Illuminated manuscript corner.
 class TazhibCorner extends StatelessWidget {
   const TazhibCorner({
     super.key,
@@ -368,7 +388,6 @@ class _TazhibCornerPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Working in 80x80 logical space; scale to actual.
     canvas.scale(size.width / 80, size.height / 80);
 
     final Paint primary = Paint()
@@ -390,7 +409,6 @@ class _TazhibCornerPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    // Outer L.
     final Path outer = Path()
       ..moveTo(2, 76)
       ..lineTo(2, 10)
@@ -403,13 +421,11 @@ class _TazhibCornerPainter extends CustomPainter {
       ..quadraticBezierTo(6, 8, 12, 8)
       ..lineTo(76, 8);
     canvas.drawPath(inner, sec);
-    // Curved arabesque sweep.
     final Path sweep = Path()
       ..moveTo(4, 76)
       ..cubicTo(14, 52, 32, 40, 56, 32)
       ..cubicTo(66, 28, 72, 22, 76, 14);
     canvas.drawPath(sweep, primary);
-    // Two small floral motifs.
     canvas.save();
     canvas.translate(22, 56);
     canvas.rotate(-math.pi / 4);
@@ -454,17 +470,8 @@ class _TazhibCornerPainter extends CustomPainter {
     canvas.drawLine(const Offset(0, 0), const Offset(0, -7), primary);
     canvas.restore();
 
-    // Two small filled accent dots.
-    canvas.drawCircle(
-      const Offset(12, 58),
-      1.4,
-      Paint()..color = color,
-    );
-    canvas.drawCircle(
-      const Offset(66, 16),
-      1.4,
-      Paint()..color = color,
-    );
+    canvas.drawCircle(const Offset(12, 58), 1.4, Paint()..color = color);
+    canvas.drawCircle(const Offset(66, 16), 1.4, Paint()..color = color);
   }
 
   @override
@@ -472,12 +479,13 @@ class _TazhibCornerPainter extends CustomPainter {
       old.color != color || old.secondary != secondary;
 }
 
-// ─── Jali lattice — pierced screen pattern ───────────────────────────
+// ─── Girih lattice — interlocking polygon screen ─────────────────────
 
-/// Repeating 8-point star + diamond lattice. Used as a faint background
-/// inside the duʿāʾ + qiblah cards.
-class JaliLattice extends StatelessWidget {
-  const JaliLattice({
+/// Replaces the older star-heavy jali with a girih-style strapwork
+/// pattern: octagons interlaced with diamonds, no embedded star icons.
+/// Used as a faint background fill on cards.
+class GirihLattice extends StatelessWidget {
+  const GirihLattice({
     super.key,
     required this.color,
     this.opacity = 0.18,
@@ -492,98 +500,89 @@ class JaliLattice extends StatelessWidget {
       opacity: opacity,
       child: CustomPaint(
         size: Size.infinite,
-        painter: _JaliLatticePainter(color: color),
+        painter: _GirihLatticePainter(color: color),
       ),
     );
   }
 }
 
-class _JaliLatticePainter extends CustomPainter {
-  _JaliLatticePainter({required this.color});
+class _GirihLatticePainter extends CustomPainter {
+  _GirihLatticePainter({required this.color});
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Paint outer = Paint()
+    final Paint stroke = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.8
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    final Paint inner = Paint()
-      ..color = color.withValues(alpha: 0.5)
+    final Paint thin = Paint()
+      ..color = color.withValues(alpha: 0.55)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8;
-    final Paint corner = Paint()
-      ..color = color.withValues(alpha: 0.4)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8;
+      ..strokeWidth = 0.7;
 
-    const double cell = 48;
+    const double cell = 56;
     final int cols = (size.width / cell).ceil() + 1;
     final int rows = (size.height / cell).ceil() + 1;
+
     for (int j = 0; j < rows; j++) {
       for (int i = 0; i < cols; i++) {
         final double ox = i * cell;
         final double oy = j * cell;
-        // Outer 8-point.
-        final Path outerStar = Path()
-          ..moveTo(ox + 24, oy + 4)
-          ..lineTo(ox + 30, oy + 18)
-          ..lineTo(ox + 44, oy + 24)
-          ..lineTo(ox + 30, oy + 30)
-          ..lineTo(ox + 24, oy + 44)
-          ..lineTo(ox + 18, oy + 30)
-          ..lineTo(ox + 4, oy + 24)
-          ..lineTo(ox + 18, oy + 18)
+        // Octagon centred in each cell.
+        final Path oct = Path();
+        for (int k = 0; k < 8; k++) {
+          final double a = k * math.pi / 4 - math.pi / 8;
+          final double x = ox + cell / 2 + math.cos(a) * cell * 0.30;
+          final double y = oy + cell / 2 + math.sin(a) * cell * 0.30;
+          if (k == 0) {
+            oct.moveTo(x, y);
+          } else {
+            oct.lineTo(x, y);
+          }
+        }
+        oct.close();
+        canvas.drawPath(oct, stroke);
+
+        // Four diamonds joining adjacent octagons (NE, SE, SW, NW
+        // directions). Drawn only on the right + bottom of each cell
+        // so they don't double up.
+        final double cx = ox + cell / 2;
+        final double cy = oy + cell / 2;
+        // Right diamond.
+        final Path right = Path()
+          ..moveTo(cx + cell * 0.30, cy)
+          ..lineTo(cx + cell * 0.50, cy - cell * 0.18)
+          ..lineTo(cx + cell * 0.70, cy)
+          ..lineTo(cx + cell * 0.50, cy + cell * 0.18)
           ..close();
-        canvas.drawPath(outerStar, outer);
-        // Inner diamond.
-        final Path innerStar = Path()
-          ..moveTo(ox + 24, oy + 12)
-          ..lineTo(ox + 28, oy + 20)
-          ..lineTo(ox + 36, oy + 24)
-          ..lineTo(ox + 28, oy + 28)
-          ..lineTo(ox + 24, oy + 36)
-          ..lineTo(ox + 20, oy + 28)
-          ..lineTo(ox + 12, oy + 24)
-          ..lineTo(ox + 20, oy + 20)
+        canvas.drawPath(right, thin);
+        // Down diamond.
+        final Path down = Path()
+          ..moveTo(cx, cy + cell * 0.30)
+          ..lineTo(cx + cell * 0.18, cy + cell * 0.50)
+          ..lineTo(cx, cy + cell * 0.70)
+          ..lineTo(cx - cell * 0.18, cy + cell * 0.50)
           ..close();
-        canvas.drawPath(innerStar, inner);
-        // Corner spurs.
-        canvas.drawLine(
-          Offset(ox, oy),
-          Offset(ox + 8, oy + 8),
-          corner,
-        );
-        canvas.drawLine(
-          Offset(ox + cell, oy),
-          Offset(ox + cell - 8, oy + 8),
-          corner,
-        );
-        canvas.drawLine(
-          Offset(ox, oy + cell),
-          Offset(ox + 8, oy + cell - 8),
-          corner,
-        );
-        canvas.drawLine(
-          Offset(ox + cell, oy + cell),
-          Offset(ox + cell - 8, oy + cell - 8),
-          corner,
-        );
+        canvas.drawPath(down, thin);
       }
     }
   }
 
   @override
-  bool shouldRepaint(covariant _JaliLatticePainter old) => old.color != color;
+  bool shouldRepaint(covariant _GirihLatticePainter old) =>
+      old.color != color;
 }
 
-// ─── Crescent + small star ───────────────────────────────────────────
+// ─── Crescent (no inner star) ────────────────────────────────────────
 
-/// Calendar marker on Home — small crescent with a 5-point star.
-class CrescentStar extends StatelessWidget {
-  const CrescentStar({
+/// Calendar marker — a single waning crescent. The earlier 5-point
+/// star companion has been dropped to keep the iconography purely
+/// Islamic.
+class Crescent extends StatelessWidget {
+  const Crescent({
     super.key,
     this.size = 22,
     required this.color,
@@ -598,14 +597,14 @@ class CrescentStar extends StatelessWidget {
       width: size,
       height: size,
       child: CustomPaint(
-        painter: _CrescentStarPainter(color: color),
+        painter: _CrescentPainter(color: color),
       ),
     );
   }
 }
 
-class _CrescentStarPainter extends CustomPainter {
-  _CrescentStarPainter({required this.color});
+class _CrescentPainter extends CustomPainter {
+  _CrescentPainter({required this.color});
   final Color color;
 
   @override
@@ -615,38 +614,69 @@ class _CrescentStarPainter extends CustomPainter {
     final Paint stroke = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
+      ..strokeWidth = 1.4
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    // Crescent: outer arc - inner arc using even-odd.
+    // Crescent: outer disc minus offset disc, even-odd fill rule.
     final Path crescent = Path()
       ..fillType = PathFillType.evenOdd
       ..addArc(const Rect.fromLTWH(2, 3, 18, 18), 0, 2 * math.pi)
       ..addArc(const Rect.fromLTWH(7, 5, 14, 14), 0, 2 * math.pi);
     canvas.drawPath(crescent, stroke);
+  }
 
-    // Small 5-point star next to the crescent.
-    final Path star = Path()
-      ..moveTo(19, 12)
-      ..lineTo(20, 14.5)
-      ..lineTo(22.5, 15)
-      ..lineTo(20.5, 16.5)
-      ..lineTo(21, 19)
-      ..lineTo(19, 17.5)
-      ..lineTo(17, 19)
-      ..lineTo(17.5, 16.5)
-      ..lineTo(15.5, 15)
-      ..lineTo(18, 14.5)
+  @override
+  bool shouldRepaint(covariant _CrescentPainter old) => old.color != color;
+}
+
+/// Backwards-compatible alias for the old `CrescentStar` import path.
+/// Renders the same as [Crescent] (no inner star).
+typedef CrescentStar = Crescent;
+
+// ─── Tiny diamond — used as a delicate accent marker ─────────────────
+
+/// Small filled diamond, used wherever the old standalone star icon
+/// was acting as a decorative accent (e.g. above the splash wordmark).
+class AccentDiamond extends StatelessWidget {
+  const AccentDiamond({super.key, this.size = 12, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(painter: _AccentDiamondPainter(color: color)),
+    );
+  }
+}
+
+class _AccentDiamondPainter extends CustomPainter {
+  _AccentDiamondPainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Path d = Path()
+      ..moveTo(size.width / 2, 0)
+      ..lineTo(size.width, size.height / 2)
+      ..lineTo(size.width / 2, size.height)
+      ..lineTo(0, size.height / 2)
       ..close();
+    canvas.drawPath(d, Paint()..color = color);
     canvas.drawPath(
-      star,
+      d,
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.9,
+        ..strokeWidth = 1
+        ..strokeJoin = StrokeJoin.round,
     );
   }
 
   @override
-  bool shouldRepaint(covariant _CrescentStarPainter old) => old.color != color;
+  bool shouldRepaint(covariant _AccentDiamondPainter old) =>
+      old.color != color;
 }
