@@ -9,9 +9,11 @@ import 'theme/theme_mode_controller.dart';
 import 'widgets/shell/app_shell.dart';
 import 'screens/splash_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/qiblah_screen.dart';
 import 'screens/tasbih_screen.dart';
 import 'screens/quran_screen.dart';
+import 'screens/quran_today_screen.dart';
 import 'screens/habits_screen.dart';
 import 'screens/settings_screen.dart';
 
@@ -37,11 +39,23 @@ class _SakinaAppState extends State<SakinaApp> {
 
   GoRouter _buildRouter() {
     return GoRouter(
-      initialLocation: AppRoutes.splash,
+      // First launch routes through onboarding; subsequent launches go
+      // straight to splash → home.
+      initialLocation: widget.services.onboarding.completed
+          ? AppRoutes.splash
+          : AppRoutes.onboarding,
       routes: <RouteBase>[
         GoRoute(
           path: AppRoutes.splash,
           builder: (BuildContext c, _) => const SplashScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.onboarding,
+          builder: (BuildContext c, _) => const OnboardingScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.quranToday,
+          builder: (BuildContext c, _) => const QuranTodayScreen(),
         ),
         GoRoute(
           path: AppRoutes.settings,

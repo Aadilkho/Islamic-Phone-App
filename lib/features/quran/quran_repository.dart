@@ -113,6 +113,17 @@ class QuranRepository extends ChangeNotifier {
   static const String _kLastSurah = 'quran_last_surah';
   static const String _kLastAyah = 'quran_last_ayah';
   static const String _kBookmarks = 'quran_bookmarks';
+  static const String _kReadLifetime = 'quran.read_lifetime';
+
+  static String _kReadCountForDay(DateTime d) =>
+      'quran.read_today_count.${_iso(d)}';
+  static String _kGoalMetForDay(DateTime d) =>
+      'quran.day_goal_met.${_iso(d)}';
+
+  static String _iso(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
 
   static const String _indexAsset = 'assets/quran/index.json';
   static const String _quranAsset = 'assets/quran/quran.json';
@@ -168,6 +179,84 @@ class QuranRepository extends ChangeNotifier {
   Future<void> setLastRead(int surahId, int ayahId) async {
     await _prefs.setInt(_kLastSurah, surahId);
     await _prefs.setInt(_kLastAyah, ayahId);
+    notifyListeners();
+  }
+
+  // ── Daily reading session ────────────────────────────────────────
+
+  /// Number of ayahs the user has advanced through today (via
+  /// `advanceForToday` on the focused reading screen).
+  int readCountToday() {
+    return _prefs.getInt(_kReadCountForDay(DateTime.now())) ?? 0;
+  }
+
+  /// Was the daily goal hit on [date]? Used by the streak engine.
+  bool goalMetOn(DateTime date) =>
+      _prefs.getBool(_kGoalMetForDay(date)) ?? false;
+
+  /// Lifetime ayah-advance count.
+  int readLifetime() => _prefs.getInt(_kReadLifetime) ?? 0;
+
+  /// Where today's session is currently sitting. Defaults to the
+  /// last-read pointer; falls back to (1, 1) if the user has never
+  /// opened the reader before.
+  ({int surahId, int ayahId}) currentSessionAyah() {
+    final QuranBookmark? lr = lastRead;
+    if (lr == null) return (surahId: 1, ayahId: 1);
+    return (surahId: lr.surahId, ayahId: lr.ayahId);
+  }
+
+  /// Advance the pointer to the next ayah (wrapping across surahs and
+  /// the end of the Quran), increment today's + lifetime counts, and
+  /// flip `day_goal_met.<today>` if the goal has just been met.
+  ///
+  /// Requires the surah index to already be loaded so we know each
+  /// surah's `totalVerses`.
+  Future<void> advanceForToday(int dailyGoal) async {
+    final List<Surah> idx = await surahs();
+    final ({int surahId, int ayahId}) at = currentSessionAyah();
+    final Surah currentSurah =
+        idx.firstWhere((Surah s) => s.id == at.surahId, orElse: () => idx.first);
+
+    int nextSurah;
+    int nextAyah;
+    if (at.ayahId < currentSurah.totalVerses) {
+      nextSurah = at.surahId;
+      nextAyah = at.ayahId + 1;
+    } else if (at.surahId < idx.last.id) {
+      nextSurah = at.surahId + 1;
+      nextAyah = 1;
+    } else {
+      // Wrap from 114:6 back to 1:1.
+      nextSurah = 1;
+      nextAyah = 1;
+    }
+
+    await _prefs.setInt(_kLastSurah, nextSurah);
+    await _prefs.setInt(_kLastAyah, nextAyah);
+
+    final DateTime today = DateTime.now();
+    final String dayK = _kReadCountForDay(today);
+    final int prev = _prefs.getInt(dayK) ?? 0;
+    final int next = prev + 1;
+    await _prefs.setInt(dayK, next);
+    await _prefs.setInt(_kReadLifetime, readLifetime() + 1);
+
+    final String goalK = _kGoalMetForDay(today);
+    final bool wasMet = _prefs.getBool(goalK) ?? false;
+    if (!wasMet && next >= dailyGoal) {
+      await _prefs.setBool(goalK, true);
+    }
+
+    notifyListeners();
+  }
+
+  /// Restart today's session (resets count + clears the goal-met flag
+  /// for today). Keeps the last-read pointer where it is.
+  Future<void> resetSession() async {
+    final DateTime today = DateTime.now();
+    await _prefs.remove(_kReadCountForDay(today));
+    await _prefs.remove(_kGoalMetForDay(today));
     notifyListeners();
   }
 

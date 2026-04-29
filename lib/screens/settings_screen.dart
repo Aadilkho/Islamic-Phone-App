@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/prayer_times/prayer_times_service.dart';
 import '../services/location_service.dart';
+import '../services/onboarding_state.dart';
 import '../services/notification_service.dart';
 import '../services/prayer_settings_controller.dart';
 import '../services/sakina_services.dart';
@@ -118,6 +119,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                   const SizedBox(height: RawTokens.sp6),
+
+                  _SectionHeader(label: 'Daily Quran goal'),
+                  AnimatedBuilder(
+                    animation: services.onboarding,
+                    builder: (BuildContext context, _) =>
+                        _GoalRow(onboarding: services.onboarding),
+                  ),
+                  const SizedBox(height: RawTokens.sp6),
+
+                  _SectionHeader(label: 'Profile'),
+                  AnimatedBuilder(
+                    animation: services.onboarding,
+                    builder: (BuildContext context, _) =>
+                        _ProfileRow(onboarding: services.onboarding),
+                  ),
+                  const SizedBox(height: RawTokens.sp6),
+
+                  if (services.onboarding.mosqueTrackingEnabled) ...<Widget>[
+                    _SectionHeader(label: 'Mosque'),
+                    AnimatedBuilder(
+                      animation: services.onboarding,
+                      builder: (BuildContext context, _) => _MosqueRow(
+                        onboarding: services.onboarding,
+                        location: services.location,
+                      ),
+                    ),
+                    const SizedBox(height: RawTokens.sp6),
+                  ],
 
                   _SectionHeader(label: 'Notifications'),
                   AnimatedBuilder(
@@ -595,5 +624,246 @@ class _AttributionLine extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _GoalRow extends StatefulWidget {
+  const _GoalRow({required this.onboarding});
+  final OnboardingState onboarding;
+
+  @override
+  State<_GoalRow> createState() => _GoalRowState();
+}
+
+class _GoalRowState extends State<_GoalRow> {
+  late int _value = widget.onboarding.dailyAyatGoal;
+
+  @override
+  Widget build(BuildContext context) {
+    final SakinaTokens s = context.sakina;
+    return _Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          RawTokens.sp4,
+          RawTokens.sp4,
+          RawTokens.sp4,
+          RawTokens.sp3,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: <Widget>[
+                Text(
+                  'Āyāt per day',
+                  style: TextStyle(
+                    fontFamily: RawTokens.fontUi,
+                    fontSize: RawTokens.fs14,
+                    color: s.fg1,
+                  ),
+                ),
+                Text(
+                  '$_value',
+                  style: TextStyle(
+                    fontFamily: RawTokens.fontDisplay,
+                    fontSize: 28,
+                    color: s.fg1,
+                    letterSpacing: -0.018 * 28,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            Slider(
+              min: 1,
+              max: 50,
+              divisions: 49,
+              value: _value.toDouble(),
+              onChanged: (double v) =>
+                  setState(() => _value = v.round()),
+              onChangeEnd: (double v) =>
+                  widget.onboarding.setDailyAyatGoal(v.round()),
+              activeColor: s.accent,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileRow extends StatelessWidget {
+  const _ProfileRow({required this.onboarding});
+  final OnboardingState onboarding;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Card(
+      child: Column(
+        children: <Widget>[
+          for (final UserSex v in UserSex.values)
+            RadioListTile<UserSex>(
+              dense: true,
+              title: Text(_label(v)),
+              value: v,
+              groupValue: onboarding.userSex,
+              onChanged: (UserSex? picked) {
+                if (picked != null) onboarding.setUserSex(picked);
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  static String _label(UserSex v) => switch (v) {
+        UserSex.male => 'I am male',
+        UserSex.female => 'I am female',
+        UserSex.preferNotToSay => 'Prefer not to say',
+      };
+}
+
+class _MosqueRow extends StatefulWidget {
+  const _MosqueRow({
+    required this.onboarding,
+    required this.location,
+  });
+  final OnboardingState onboarding;
+  final LocationService location;
+
+  @override
+  State<_MosqueRow> createState() => _MosqueRowState();
+}
+
+class _MosqueRowState extends State<_MosqueRow> {
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _capture() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final UserLocation fresh = await widget.location.refresh();
+      await widget.onboarding.setHomeMosque(
+        fresh.latitude,
+        fresh.longitude,
+      );
+    } on LocationUnavailable catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.reason);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _clear() async {
+    await widget.onboarding.setHomeMosque(null, null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final SakinaTokens s = context.sakina;
+    final ({double lat, double lng})? pin = widget.onboarding.homeMosque;
+    return _Card(
+      child: Padding(
+        padding: const EdgeInsets.all(RawTokens.sp4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Icon(Icons.place_outlined, color: s.fg2, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    pin == null
+                        ? 'No mosque pinned yet.'
+                        : 'Pinned: '
+                            '${pin.lat.toStringAsFixed(4)}°N, '
+                            '${pin.lng.toStringAsFixed(4)}°E',
+                    style: TextStyle(
+                      fontFamily: RawTokens.fontUi,
+                      fontSize: RawTokens.fs14,
+                      color: s.fg1,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (_error != null) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(
+                _errorText(_error!),
+                style: TextStyle(
+                  fontFamily: RawTokens.fontUi,
+                  fontSize: 12,
+                  color: s.warning,
+                ),
+              ),
+            ],
+            const SizedBox(height: RawTokens.sp3),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: _busy
+                        ? SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: s.fg1,
+                            ),
+                          )
+                        : const Icon(Icons.my_location, size: 16),
+                    label: Text(
+                      _busy
+                          ? 'Capturing…'
+                          : (pin == null
+                              ? 'Save current location'
+                              : 'Update pin'),
+                    ),
+                    onPressed: _busy ? null : _capture,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: s.accent,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          RawTokens.radiusSm,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (pin != null) ...<Widget>[
+                  const SizedBox(width: 8),
+                  TextButton(
+                    onPressed: _clear,
+                    child: const Text('Clear'),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _errorText(String reason) {
+    return switch (reason) {
+      'service_disabled' =>
+        'Location services are off.',
+      'permission_denied' => 'Permission denied.',
+      'permission_denied_forever' => 'Location is permanently blocked.',
+      _ => "Couldn't get a location fix.",
+    };
   }
 }

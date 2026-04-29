@@ -31,7 +31,10 @@ class _HabitsScreenState extends State<HabitsScreen> {
   Widget build(BuildContext context) {
     final HabitsRepository habits = SakinaServices.of(context).habits;
     return AnimatedBuilder(
-      animation: habits,
+      animation: Listenable.merge(<Listenable>[
+        habits,
+        SakinaServices.of(context).onboarding,
+      ]),
       builder: (BuildContext context, _) => SafeArea(
         bottom: false,
         child: Column(
@@ -230,6 +233,8 @@ class _MetricRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool showMosque =
+        SakinaServices.of(context).onboarding.mosqueTrackingEnabled;
     return Row(
       children: <Widget>[
         Expanded(
@@ -239,14 +244,16 @@ class _MetricRow extends StatelessWidget {
             unit: 'counts',
           ),
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _HabitMetric(
-            label: 'mosque',
-            value: '${habits.monthSum(HabitKind.mosque)}',
-            unit: 'visits',
+        if (showMosque) ...<Widget>[
+          const SizedBox(width: 10),
+          Expanded(
+            child: _HabitMetric(
+              label: 'mosque',
+              value: '${habits.monthSum(HabitKind.mosque)}',
+              unit: 'visits',
+            ),
           ),
-        ),
+        ],
         const SizedBox(width: 10),
         Expanded(
           child: _HabitMetric(
@@ -360,14 +367,16 @@ class _QuickLog extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          _LogButton(
-            label: '+1 mosque visit',
-            onTap: () async {
-              HapticFeedback.selectionClick();
-              await habits.logMosqueVisit();
-            },
-          ),
-          const SizedBox(height: 8),
+          if (SakinaServices.of(context).onboarding.mosqueTrackingEnabled) ...<Widget>[
+            _LogButton(
+              label: '+1 mosque visit',
+              onTap: () async {
+                HapticFeedback.selectionClick();
+                await habits.logMosqueVisit();
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
           Row(
             children: <Widget>[
               Expanded(

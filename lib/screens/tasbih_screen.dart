@@ -99,12 +99,19 @@ class _TasbihScreenState extends State<TasbihScreen>
   }
 
   Future<void> _increment() async {
-    if (_count >= _dhikrs[_index].target) return;
+    final _Dhikr current = _dhikrs[_index];
+    if (_count >= current.target) return;
     final HabitsRepository habits = SakinaServices.of(context).habits;
-    setState(() => _count++);
+    final int next = _count + 1;
+    setState(() => _count = next);
     _tick.forward(from: 0);
     HapticFeedback.selectionClick();
     await habits.logTasbihTap();
+    if (next == current.target) {
+      // Just completed a session — record it and give a stronger haptic.
+      HapticFeedback.mediumImpact();
+      await habits.completeTasbihSession(current.transliterated);
+    }
   }
 
   void _reset() {
@@ -161,10 +168,30 @@ class _TasbihScreenState extends State<TasbihScreen>
                 const SizedBox(height: RawTokens.sp2),
                 AnimatedBuilder(
                   animation: habits,
-                  builder: (BuildContext context, _) => _RunningTotals(
-                    today:
-                        habits.countFor(HabitKind.tasbih, DateTime.now()),
-                    total: habits.lifetime(HabitKind.tasbih),
+                  builder: (BuildContext context, _) => Column(
+                    children: <Widget>[
+                      _RunningTotals(
+                        today: habits.countFor(
+                          HabitKind.tasbih,
+                          DateTime.now(),
+                        ),
+                        total: habits.lifetime(HabitKind.tasbih),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'sessions: today ${habits.tasbihSessionsToday()} · '
+                        'total ${habits.tasbihSessionsLifetime()}',
+                        style: TextStyle(
+                          fontFamily: RawTokens.fontUi,
+                          fontSize: 11,
+                          color: s.fg3,
+                          letterSpacing: 0.04 * 11,
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: RawTokens.sp3),

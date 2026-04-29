@@ -128,6 +128,10 @@ class _HomeScreenState extends State<HomeScreen> {
                           .countFor(HabitKind.tasbih, _now),
                     ),
                     const SizedBox(height: RawTokens.sp3 + 2),
+                    _DailyReadingCard(
+                      onOpen: () => context.go(AppRoutes.quranToday),
+                    ),
+                    const SizedBox(height: RawTokens.sp3 + 2),
                     _BookmarkCard(onOpen: () => context.go(AppRoutes.quran)),
                   ],
                 ),
@@ -896,6 +900,155 @@ class _TasbihQuick extends StatelessWidget {
 /// "Last read" card — driven by the QuranRepository's persisted pointer.
 /// If the user has never opened the Quran reader, the card shows a
 /// gentle "open Quran" prompt instead.
+/// Today's daily-reading progress card. Shows X / N ayāt + a "Continue"
+/// CTA that opens the focused single-ayah reader at `/quran/today`.
+class _DailyReadingCard extends StatelessWidget {
+  const _DailyReadingCard({required this.onOpen});
+
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final SakinaTokens s = context.sakina;
+    final SakinaServices services = SakinaServices.of(context);
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+      child: InkWell(
+        onTap: onOpen,
+        borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+        child: AnimatedBuilder(
+          animation: Listenable.merge(<Listenable>[
+            services.quran,
+            services.onboarding,
+          ]),
+          builder: (BuildContext context, _) {
+            final int goal = services.onboarding.dailyAyatGoal;
+            final int count = services.quran.readCountToday();
+            final bool met = count >= goal;
+            return Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 22,
+                vertical: 18,
+              ),
+              decoration: BoxDecoration(
+                color: s.bgRaised,
+                borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+                boxShadow: s.shadowWhisper,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: <Widget>[
+                      Text(
+                        "today's reading",
+                        style: TextStyle(
+                          fontFamily: RawTokens.fontUi,
+                          fontSize: 11,
+                          color: s.fg3,
+                          letterSpacing: 0.06 * 11,
+                        ),
+                      ),
+                      if (met)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Icon(
+                              Icons.check_circle,
+                              size: 14,
+                              color: s.success,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'complete',
+                              style: TextStyle(
+                                fontFamily: RawTokens.fontUi,
+                                fontSize: 11,
+                                color: s.success,
+                                letterSpacing: 0.04 * 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: <Widget>[
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: <Widget>[
+                                Text(
+                                  '$count',
+                                  style: TextStyle(
+                                    fontFamily: RawTokens.fontDisplay,
+                                    fontSize: 44,
+                                    color: s.fg1,
+                                    letterSpacing: -0.02 * 44,
+                                    height: 1.0,
+                                    fontFeatures: const <FontFeature>[
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'of $goal',
+                                  style: TextStyle(
+                                    fontFamily: RawTokens.fontUi,
+                                    fontSize: 14,
+                                    color: s.fg3,
+                                    fontFeatures: const <FontFeature>[
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(2),
+                              child: LinearProgressIndicator(
+                                minHeight: 3,
+                                value: goal == 0
+                                    ? 0
+                                    : (count / goal).clamp(0.0, 1.0),
+                                backgroundColor: s.divider,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  met ? s.success : s.accent,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Icon(
+                        Icons.chevron_right,
+                        color: s.fg3,
+                        size: 18,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
 class _BookmarkCard extends StatelessWidget {
   const _BookmarkCard({required this.onOpen});
 

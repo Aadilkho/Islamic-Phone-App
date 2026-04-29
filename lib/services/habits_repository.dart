@@ -83,6 +83,62 @@ class HabitsRepository extends ChangeNotifier {
   Future<void> logMosqueVisit() => _add(HabitKind.mosque, 1);
   Future<void> logQuranPages(int pages) => _add(HabitKind.quran, pages);
 
+  // ── Tasbih sessions (one per (date, dhikr) tuple) ──────────────────
+
+  static const String _kSessionPrefix = 'tasbih.session.';
+  static const String _kSessionLifetimePrefix = 'tasbih.session.lifetime.';
+
+  String _sessionKey(String dhikrKey, DateTime date) =>
+      '$_kSessionPrefix${_iso(date)}.$dhikrKey';
+
+  Future<void> completeTasbihSession(String dhikrKey) async {
+    final DateTime today = DateTime.now();
+    final String dayK = _sessionKey(dhikrKey, today);
+    final String lifeK = '$_kSessionLifetimePrefix$dhikrKey';
+    await _prefs.setInt(dayK, (_prefs.getInt(dayK) ?? 0) + 1);
+    await _prefs.setInt(lifeK, (_prefs.getInt(lifeK) ?? 0) + 1);
+    await _evaluateStreak();
+    notifyListeners();
+  }
+
+  /// Total tasbih sessions completed today across all dhikr.
+  int tasbihSessionsToday() {
+    final DateTime today = DateTime.now();
+    int sum = 0;
+    final String prefix = '$_kSessionPrefix${_iso(today)}.';
+    for (final String key in _prefs.getKeys()) {
+      if (key.startsWith(prefix)) {
+        sum += _prefs.getInt(key) ?? 0;
+      }
+    }
+    return sum;
+  }
+
+  /// Total tasbih sessions completed ever.
+  int tasbihSessionsLifetime() {
+    int sum = 0;
+    for (final String key in _prefs.getKeys()) {
+      if (key.startsWith(_kSessionLifetimePrefix)) {
+        sum += _prefs.getInt(key) ?? 0;
+      }
+    }
+    return sum;
+  }
+
+  // ── Quran daily-goal hook ──────────────────────────────────────────
+
+  /// Set by [QuranRepository.advanceForToday] when the goal is met.
+  /// Read here so it counts toward the streak even on days when the
+  /// user only read the Quran (no tasbih taps, no mosque visit).
+  bool _quranGoalMetOn(DateTime d) =>
+      _prefs.getBool('quran.day_goal_met.${_iso(d)}') ?? false;
+
+  /// Set by [MosqueDetector] when a visit is auto-logged. Cheap to
+  /// read here so the streak engine credits the day even if no tasbih
+  /// taps happened.
+  bool _mosqueAutoOn(DateTime d) =>
+      _prefs.getBool('mosque.auto_detected.${_iso(d)}') ?? false;
+
   Future<void> _add(String kind, int amount) async {
     if (amount == 0) return;
     final DateTime today = DateTime.now();
@@ -150,6 +206,8 @@ class HabitsRepository extends ChangeNotifier {
     for (final String kind in HabitKind.all) {
       if (countFor(kind, d) > 0) return true;
     }
+    if (_quranGoalMetOn(d)) return true;
+    if (_mosqueAutoOn(d)) return true;
     return false;
   }
 
