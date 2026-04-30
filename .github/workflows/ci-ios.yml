@@ -1,0 +1,137 @@
+name: CI – iOS
+
+on:
+  push:
+    branches:
+      - main
+      - 'claude/**'
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build debug iOS app
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Flutter 3.27.4 exposes the android.flutter.compileSdkVersion extension
+      # that geolocator_android 4.6.2+ relies on. Earlier Flutter versions
+      # fail with "Could not get unknown property 'flutter' for extension 'android'".
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: stable
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Flutter pub get
+        run: flutter pub get -v 2>&1 | tee pub-get.log
+
+      - name: Drift code generation
+        run: dart run build_runner build --delete-conflicting-outputs 2>&1 | tee codegen.log
+
+      # Scaffold the ios/ directory (not committed to repo — generated fresh each run)
+      - name: Scaffold iOS platform
+        run: flutter create --platforms=ios . 2>&1 | tee scaffold.log
+
+      - name: Set minimum iOS version (14.0)
+        run: |
+          sed -i '' "s/# platform :ios, '12.0'/platform :ios, '14.0'/" ios/Podfile
+          grep "platform :ios" ios/Podfile
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: ios/Pods
+          key: pods-${{ runner.os }}-${{ hashFiles('ios/Podfile.lock') }}
+          restore-keys: pods-${{ runner.os }}-
+
+      - name: CocoaPods install
+        run: cd ios && pod install --repo-update 2>&1 | tee ../pods.log
+
+      - name: Flutter analyze (non-fatal)
+        continue-on-error: true
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee analyze.log
+
+      - name: Flutter test (non-fatal)
+        continue-on-error: true
+        run: flutter test --reporter expanded 2>&1 | tee test.log
+
+      - name: Flutter build iOS debug (no codesign)
+        id: build_ios
+        continue-on-error: true
+        run: flutter build ios --debug --no-codesign 2>&1 | tee build.log
+
+      - name: Surface build error in summary
+        if: always()
+        run: |
+          {
+            echo '## iOS Build outcome'
+            echo ''
+            APP=build/ios/iphonesimulator/Runner.app
+            if [ -d "$APP" ]; then
+              echo "Runner.app built successfully"
+            else
+              echo 'Runner.app was NOT produced.'
+              echo ''
+              echo '### Last 120 lines of build.log'
+              echo '```'
+              tail -n 120 build.log 2>/dev/null || echo '(build.log missing)'
+              echo '```'
+              echo ''
+              echo '### Last 60 lines of pub-get.log'
+              echo '```'
+              tail -n 60 pub-get.log 2>/dev/null || echo '(pub-get.log missing)'
+              echo '```'
+              echo ''
+              echo '### Last 40 lines of pods.log'
+              echo '```'
+              tail -n 40 pods.log 2>/dev/null || echo '(pods.log missing)'
+              echo '```'
+              echo ''
+              echo '### Last 40 lines of scaffold.log'
+              echo '```'
+              tail -n 40 scaffold.log 2>/dev/null || echo '(scaffold.log missing)'
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail job if Runner.app missing
+        if: always()
+        run: |
+          if [ ! -d build/ios/iphonesimulator/Runner.app ]; then
+            echo 'Runner.app missing — see job summary for error tail.'
+            exit 1
+          fi
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-logs-${{ github.sha }}
+          path: |
+            pub-get.log
+            codegen.log
+            scaffold.log
+            pods.log
+            analyze.log
+            test.log
+            build.log
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Upload Runner.app
+        uses: actions/upload-artifact@v4
+        with:
+          name: sakina-ios-debug-${{ github.sha }}
+          path: build/ios/iphonesimulator/Runner.app
+          retention-days: 30
+          if-no-files-found: error
