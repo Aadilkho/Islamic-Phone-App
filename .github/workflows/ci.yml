@@ -49,6 +49,9 @@ jobs:
       - name: Flutter pub get
         run: flutter pub get -v 2>&1 | tee pub-get.log
 
+      - name: Drift code generation
+        run: dart run build_runner build --delete-conflicting-outputs 2>&1 | tee codegen.log
+
       - name: Flutter analyze (non-fatal)
         continue-on-error: true
         run: flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee analyze.log
@@ -114,6 +117,7 @@ jobs:
           name: logs-${{ github.sha }}
           path: |
             pub-get.log
+            codegen.log
             analyze.log
             test.log
             build.log

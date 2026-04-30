@@ -4,29 +4,32 @@ import '../../theme/sakina_tokens.dart';
 import '../../theme/tokens.dart';
 
 /// The minimal top bar shown on sub-screens (Tasbih, Qiblah, Quran).
-/// Mirrors `Shell.jsx` → `SakinaTopBar`.
 ///
 /// The Home and Habits screens build their own larger headers — they
 /// have more to say (greeting, Hijri date, month name). Everywhere else,
 /// this bar is enough: a back affordance, a centred serif title, one
-/// trailing icon slot.
+/// trailing icon slot, and an optional one-line subtitle (e.g. the
+/// dhikr's English meaning on the Tasbih screen).
 class SakinaTopBar extends StatelessWidget {
   const SakinaTopBar({
     super.key,
     required this.title,
+    this.subtitle,
     this.onBack,
     this.trailing,
   });
 
   final String title;
+  final String? subtitle;
   final VoidCallback? onBack;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final SakinaTokens s = context.sakina;
+    final bool hasSubtitle = subtitle != null && subtitle!.isNotEmpty;
     return Container(
-      height: 52,
+      height: hasSubtitle ? 64 : 52,
       padding: const EdgeInsets.symmetric(horizontal: RawTokens.sp4),
       decoration: BoxDecoration(
         color: s.bg,
@@ -47,14 +50,31 @@ class SakinaTopBar extends StatelessWidget {
           ),
           Expanded(
             child: Center(
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontFamily: RawTokens.fontDisplay,
-                  fontSize: RawTokens.fs18,
-                  color: s.fg1,
-                  letterSpacing: -0.01 * RawTokens.fs18,
-                ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontFamily: RawTokens.fontDisplay,
+                      fontSize: RawTokens.fs18,
+                      color: s.fg1,
+                      letterSpacing: -0.01 * RawTokens.fs18,
+                    ),
+                  ),
+                  if (hasSubtitle) ...<Widget>[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      style: TextStyle(
+                        fontFamily: RawTokens.fontUi,
+                        fontSize: 11,
+                        color: s.fg3,
+                        letterSpacing: 0.02 * 11,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
