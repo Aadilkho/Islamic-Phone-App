@@ -44,7 +44,8 @@ jobs:
 
       - name: Set minimum iOS version (14.0)
         run: |
-          sed -i '' "s/# platform :ios, '12.0'/platform :ios, '14.0'/" ios/Podfile
+          # Match any commented platform line regardless of version Flutter generated
+          sed -i '' "s/# platform :ios, '[0-9.]*'/platform :ios, '14.0'/" ios/Podfile
           grep "platform :ios" ios/Podfile
 
       - name: Cache CocoaPods
@@ -65,10 +66,12 @@ jobs:
         continue-on-error: true
         run: flutter test --reporter expanded 2>&1 | tee test.log
 
-      - name: Flutter build iOS debug (no codesign)
+      - name: Flutter build iOS debug (simulator)
         id: build_ios
         continue-on-error: true
-        run: flutter build ios --debug --no-codesign 2>&1 | tee build.log
+        # --simulator targets x86_64/arm64 sim, outputs to build/ios/iphonesimulator/,
+        # and requires no code signing — unlike --no-codesign which targets the device
+        run: flutter build ios --debug --simulator 2>&1 | tee build.log
 
       - name: Surface build error in summary
         if: always()
