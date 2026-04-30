@@ -1,13 +1,9 @@
 name: CI – iOS
 
 on:
-  push:
-    branches:
-      - main
-      - 'claude/**'
-  pull_request:
-    branches:
-      - main
+  # iOS builds are disabled from automatic triggers (no Apple Developer account yet).
+  # Re-enable by adding push/pull_request triggers when ready for TestFlight/device testing.
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
