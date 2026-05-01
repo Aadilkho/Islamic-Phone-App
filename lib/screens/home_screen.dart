@@ -45,8 +45,17 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _startMinuteTicker();
-    // Settings changes (madhhab / method) should recompute prayer times.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadLocation());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadLocation();
+      _cancelQuranRemindersIfGoalMet();
+    });
+  }
+
+  Future<void> _cancelQuranRemindersIfGoalMet() async {
+    final SakinaServices services = SakinaServices.of(context);
+    if (services.quran.goalMetOn(DateTime.now())) {
+      await services.notifications.cancelTodayQuranReminders();
+    }
   }
 
   @override
@@ -119,6 +128,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       onRetryLocation: _loadLocation,
                     ),
                     const SizedBox(height: RawTokens.sp3 + 2),
+                    _DailyReadingCard(
+                      onOpen: () => context.go(AppRoutes.quranToday),
+                    ),
+                    const SizedBox(height: RawTokens.sp3 + 2),
                     const _DuaCard(),
                     const SizedBox(height: RawTokens.sp3 + 2),
                     _TasbihQuick(
@@ -126,10 +139,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       todayCount: SakinaServices.of(context)
                           .habits
                           .countFor(HabitKind.tasbih, _now),
-                    ),
-                    const SizedBox(height: RawTokens.sp3 + 2),
-                    _DailyReadingCard(
-                      onOpen: () => context.go(AppRoutes.quranToday),
                     ),
                     const SizedBox(height: RawTokens.sp3 + 2),
                     _BookmarkCard(onOpen: () => context.go(AppRoutes.quran)),

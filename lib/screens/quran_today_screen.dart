@@ -71,7 +71,13 @@ class _QuranTodayScreenState extends State<QuranTodayScreen>
   Future<void> _next() async {
     final SakinaServices services = SakinaServices.of(context);
     HapticFeedback.selectionClick();
+    final bool wasMet = services.quran.goalMetOn(DateTime.now());
     await services.quran.advanceForToday(services.onboarding.dailyAyatGoal);
+    final bool isNowMet = services.quran.goalMetOn(DateTime.now());
+    if (!wasMet && isNowMet) {
+      // Goal just completed — cancel the remaining reading reminders for today.
+      await services.notifications.cancelTodayQuranReminders();
+    }
     await _refresh();
   }
 

@@ -72,6 +72,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       longitude: _location!.longitude,
       method: services.prayerSettings.method,
       madhhab: services.prayerSettings.madhhab,
+      quranGoalMetToday: services.quran.goalMetOn(DateTime.now()),
     );
   }
 
@@ -424,12 +425,62 @@ class _NotificationsBlockState extends State<_NotificationsBlock> {
     await widget.onChanged();
   }
 
+  Future<void> _onQuranToggle(bool v) async {
+    if (v) await widget.service.requestPermission();
+    await widget.service.setQuranReminderEnabled(v);
+    await widget.onChanged();
+  }
+
+  Future<void> _onConfirmToggle(bool v) async {
+    if (v) await widget.service.requestPermission();
+    await widget.service.setPrayerConfirmEnabled(v);
+    await widget.onChanged();
+  }
+
   @override
   Widget build(BuildContext context) {
     final SakinaTokens s = context.sakina;
     return _Card(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          // ── Reading reminders ───────────────────────────────────────────
+          SwitchListTile(
+            dense: true,
+            title: const Text('Daily Quran reminders'),
+            subtitle: Text(
+              'Reminders throughout the day until your goal is met',
+              style: TextStyle(fontSize: 12, color: s.fg3),
+            ),
+            value: widget.service.isQuranReminderEnabled(),
+            onChanged: _onQuranToggle,
+          ),
+          Divider(height: 1, color: s.divider),
+          // ── Prayer check-in ─────────────────────────────────────────────
+          SwitchListTile(
+            dense: true,
+            title: const Text('Prayer check-in'),
+            subtitle: Text(
+              'Asks if you prayed 15 min after each prayer time',
+              style: TextStyle(fontSize: 12, color: s.fg3),
+            ),
+            value: widget.service.isPrayerConfirmEnabled(),
+            onChanged: _onConfirmToggle,
+          ),
+          Divider(height: 1, color: s.divider),
+          // ── Prayer time alerts ──────────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+            child: Text(
+              'PRAYER TIME ALERTS',
+              style: TextStyle(
+                fontFamily: RawTokens.fontUi,
+                fontSize: 10,
+                color: s.fg3,
+                letterSpacing: 0.08 * 10,
+              ),
+            ),
+          ),
           for (int i = 0; i < PrayerKey.all.length; i++) ...<Widget>[
             SwitchListTile(
               dense: true,
@@ -569,7 +620,7 @@ class _AboutBlock extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Version 0.1 · privacy-first, no accounts, no telemetry',
+              'Version 1.0 · privacy-first, no accounts, no telemetry',
               style: TextStyle(
                 fontFamily: RawTokens.fontUi,
                 fontSize: 12,
