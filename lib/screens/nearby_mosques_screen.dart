@@ -106,11 +106,11 @@ class _NearbyMosquesScreenState extends State<NearbyMosquesScreen> {
         _loading = false;
         _error = '${AppStrings.mosqueError}\n${e.message}';
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = AppStrings.mosqueError;
+        _error = '${AppStrings.mosqueError}\n$e';
       });
     }
   }
