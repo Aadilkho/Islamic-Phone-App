@@ -100,17 +100,20 @@ class _TasbihScreenState extends State<TasbihScreen>
 
   Future<void> _increment() async {
     final _Dhikr current = _dhikrs[_index];
-    if (_count >= current.target) return;
     final HabitsRepository habits = SakinaServices.of(context).habits;
     final int next = _count + 1;
     setState(() => _count = next);
     _tick.forward(from: 0);
-    HapticFeedback.selectionClick();
     await habits.logTasbihTap();
     if (next == current.target) {
-      // Just completed a session — record it and give a stronger haptic.
+      // Exactly at target — strongest haptic + session recorded.
       HapticFeedback.mediumImpact();
       await habits.completeTasbihSession(current.transliterated);
+    } else if (next > current.target) {
+      // Past target — lighter haptic so the user feels the difference.
+      HapticFeedback.lightImpact();
+    } else {
+      HapticFeedback.selectionClick();
     }
   }
 
@@ -203,7 +206,7 @@ class _TasbihScreenState extends State<TasbihScreen>
                 Expanded(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: completed ? null : _increment,
+                    onTap: _increment,
                     child: Stack(
                       alignment: Alignment.center,
                       children: <Widget>[

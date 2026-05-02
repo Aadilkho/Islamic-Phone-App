@@ -1,11 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
-  
-  <rect x="6" y="6" width="68" height="68" rx="14"></rect>
+  <!-- Outer rounded square -->
+  <rect x="6" y="6" width="68" height="68" rx="14"/>
   <g transform="translate(40,40)">
-    
-    <path d="M0,-22 L6,-6 L22,0 L6,6 L0,22 L-6,6 L-22,0 L-6,-6 Z"></path>
-    
-    <path d="M0,-14 L14,0 L0,14 L-14,0 Z" opacity="0.6"></path>
-    <circle cx="0" cy="0" r="3"></circle>
+    <!-- 8-point khatam star (R=22 outer, r=9 inner) -->
+    <path d="M0,-22 L3.4,-8.3 L15.6,-15.6 L8.3,-3.4 L22,0 L8.3,3.4 L15.6,15.6 L3.4,8.3 L0,22 L-3.4,8.3 L-15.6,15.6 L-8.3,3.4 L-22,0 L-8.3,-3.4 L-15.6,-15.6 L-3.4,-8.3 Z"/>
+    <!-- Inner diamond -->
+    <path d="M0,-10 L10,0 L0,10 L-10,0 Z" opacity="0.5"/>
+    <!-- Centre dot -->
+    <circle cx="0" cy="0" r="2.5" fill="currentColor" stroke="none"/>
   </g>
 </svg>

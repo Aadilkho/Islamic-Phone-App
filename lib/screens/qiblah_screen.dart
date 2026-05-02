@@ -105,6 +105,15 @@ class _QiblahScreenState extends State<QiblahScreen> {
     );
   }
 
+  Future<void> _openCalibrationSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      isScrollControlled: true,
+      builder: (BuildContext context) => const _QiblahCalibrationSheet(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final SakinaTokens s = context.sakina;
@@ -115,13 +124,27 @@ class _QiblahScreenState extends State<QiblahScreen> {
           children: <Widget>[
             SakinaTopBar(
               title: AppStrings.qiblahTitle,
-              trailing: InkWell(
-                onTap: _openInfoSheet,
-                borderRadius: BorderRadius.circular(20),
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Icon(Icons.info_outline, color: s.fg2, size: 20),
-                ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  InkWell(
+                    onTap: _openCalibrationSheet,
+                    borderRadius: BorderRadius.circular(20),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Icon(Icons.explore_outlined, color: s.fg2, size: 20),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  InkWell(
+                    onTap: _openInfoSheet,
+                    borderRadius: BorderRadius.circular(20),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Icon(Icons.info_outline, color: s.fg2, size: 20),
+                    ),
+                  ),
+                ],
               ),
             ),
             Expanded(
@@ -541,6 +564,221 @@ class _CountryRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Compass calibration guidance sheet.
+///
+/// The device magnetometer can drift, causing the displayed direction to be
+/// wrong by tens of degrees. The standard fix is a figure-8 hand motion that
+/// re-sweeps the magnetic field around all axes — no API call required.
+class _QiblahCalibrationSheet extends StatelessWidget {
+  const _QiblahCalibrationSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final SakinaTokens s = context.sakina;
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.55,
+      minChildSize: 0.45,
+      maxChildSize: 0.75,
+      builder: (BuildContext context, ScrollController scroll) {
+        return SingleChildScrollView(
+          controller: scroll,
+          padding: const EdgeInsets.fromLTRB(
+            RawTokens.sp5,
+            RawTokens.sp3,
+            RawTokens.sp5,
+            RawTokens.sp6,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: RawTokens.sp3),
+                  decoration: BoxDecoration(
+                    color: s.divider,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Text(
+                'Calibrate compass',
+                style: TextStyle(
+                  fontFamily: RawTokens.fontDisplay,
+                  fontSize: RawTokens.fs22,
+                  color: s.fg1,
+                  letterSpacing: -0.015 * RawTokens.fs22,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'your device magnetometer may have drifted',
+                style: TextStyle(
+                  fontFamily: RawTokens.fontUi,
+                  fontSize: 11,
+                  color: s.fg3,
+                ),
+              ),
+              const SizedBox(height: RawTokens.sp6),
+              // Figure-8 animation.
+              Center(
+                child: SizedBox(
+                  width: 240,
+                  height: 120,
+                  child: CustomPaint(
+                    painter: _Figure8Painter(color: s.accent),
+                  ),
+                ),
+              ),
+              const SizedBox(height: RawTokens.sp5),
+              Text(
+                'Hold your phone flat and trace a slow figure‑8 several times until the compass stabilises.',
+                style: TextStyle(
+                  fontFamily: RawTokens.fontUi,
+                  fontSize: RawTokens.fs14,
+                  color: s.fg2,
+                  height: RawTokens.lhNormal,
+                ),
+              ),
+              const SizedBox(height: RawTokens.sp4),
+              Container(
+                padding: const EdgeInsets.all(RawTokens.sp4),
+                decoration: BoxDecoration(
+                  color: s.bgRaised,
+                  borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+                  border: Border.all(color: s.divider),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Icon(Icons.tips_and_updates_outlined,
+                        color: s.highlight, size: 16),
+                    const SizedBox(width: RawTokens.sp3),
+                    Expanded(
+                      child: Text(
+                        'If the direction remains off after calibrating, '
+                        'open your phone\'s Settings → Location → enable '
+                        'High Accuracy mode.',
+                        style: TextStyle(
+                          fontFamily: RawTokens.fontUi,
+                          fontSize: 12,
+                          color: s.fg3,
+                          height: RawTokens.lhNormal,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: RawTokens.sp5),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Done'),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Draws a static figure-8 (∞) path to illustrate the calibration motion.
+/// Two Bézier loops, stroked in the accent colour with arrow heads at the
+/// midpoint to suggest direction of movement.
+class _Figure8Painter extends CustomPainter {
+  _Figure8Painter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double cx = size.width / 2;
+    final double cy = size.height / 2;
+    final double rx = size.width * 0.38; // horizontal radius of each lobe
+    final double ry = size.height * 0.38; // vertical radius
+
+    final Paint stroke = Paint()
+      ..color = color.withValues(alpha: 0.85)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    // Left lobe: starts at centre, loops left, returns to centre.
+    final Path left = Path()
+      ..moveTo(cx, cy)
+      ..cubicTo(
+        cx - rx * 0.5, cy - ry * 1.6,
+        cx - rx * 1.8, cy - ry * 1.6,
+        cx - rx * 1.8, cy,
+      )
+      ..cubicTo(
+        cx - rx * 1.8, cy + ry * 1.6,
+        cx - rx * 0.5, cy + ry * 1.6,
+        cx, cy,
+      );
+
+    // Right lobe: starts at centre, loops right, returns to centre.
+    final Path right = Path()
+      ..moveTo(cx, cy)
+      ..cubicTo(
+        cx + rx * 0.5, cy + ry * 1.6,
+        cx + rx * 1.8, cy + ry * 1.6,
+        cx + rx * 1.8, cy,
+      )
+      ..cubicTo(
+        cx + rx * 1.8, cy - ry * 1.6,
+        cx + rx * 0.5, cy - ry * 1.6,
+        cx, cy,
+      );
+
+    canvas.drawPath(left, stroke);
+    canvas.drawPath(right, stroke);
+
+    // Direction arrows at the top of each lobe.
+    _drawArrow(canvas, stroke,
+        tip: Offset(cx - rx * 1.0, cy - ry * 1.55),
+        angle: math.pi * 0.15);
+    _drawArrow(canvas, stroke,
+        tip: Offset(cx + rx * 1.0, cy + ry * 1.55),
+        angle: math.pi * 1.15);
+
+    // Centre dot.
+    canvas.drawCircle(
+      Offset(cx, cy),
+      4,
+      Paint()..color = color.withValues(alpha: 0.6),
+    );
+  }
+
+  void _drawArrow(Canvas canvas, Paint stroke,
+      {required Offset tip, required double angle}) {
+    const double len = 8.0;
+    const double spread = 0.45;
+    canvas.drawLine(
+      tip,
+      tip + Offset(math.cos(angle + spread) * len,
+          math.sin(angle + spread) * len),
+      stroke,
+    );
+    canvas.drawLine(
+      tip,
+      tip + Offset(math.cos(angle - spread) * len,
+          math.sin(angle - spread) * len),
+      stroke,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _Figure8Painter old) => old.color != color;
 }
 
 class _CompassPainter extends CustomPainter {
