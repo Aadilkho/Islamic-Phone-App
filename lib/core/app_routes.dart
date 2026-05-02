@@ -10,4 +10,5 @@ abstract final class AppRoutes {
   static const String quranToday = '/quran/today';
   static const String habits = '/habits';
   static const String settings = '/settings';
+  static const String nearbyMosques = '/mosques';
 }
