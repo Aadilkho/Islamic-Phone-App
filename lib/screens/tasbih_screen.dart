@@ -32,8 +32,8 @@ class TasbihScreen extends StatefulWidget {
 
 class _TasbihScreenState extends State<TasbihScreen>
     with SingleTickerProviderStateMixin {
-  /// 5 dhikrs from the design — short and well-known. Targets follow the
-  /// Sunnah pattern after ṣalāh: 33/33/34, then two longer entries.
+  /// 10 easy dhikr — all authenticated from Sunnah. The first three follow
+  /// the post-ṣalāh pattern (33/33/34); the rest are recommended wird.
   static const List<_Dhikr> _dhikrs = <_Dhikr>[
     _Dhikr(
       arabic: 'سُبْحَانَ ٱللَّٰه',
@@ -63,6 +63,36 @@ class _TasbihScreenState extends State<TasbihScreen>
       arabic: 'أَسْتَغْفِرُ ٱللَّٰه',
       transliterated: 'Astaghfiru-llāh',
       meaning: "I seek Allāh's forgiveness",
+      target: 100,
+    ),
+    _Dhikr(
+      arabic: 'سُبْحَانَ ٱللَّٰهِ وَبِحَمْدِهِ',
+      transliterated: 'Subḥāna-llāhi wa-biḥamdih',
+      meaning: 'Glory and praise be to Allāh',
+      target: 100,
+    ),
+    _Dhikr(
+      arabic: 'سُبْحَانَ ٱللَّٰهِ ٱلْعَظِيم',
+      transliterated: 'Subḥāna-llāhi l-ʿaẓīm',
+      meaning: 'Glory be to Allāh the Magnificent',
+      target: 100,
+    ),
+    _Dhikr(
+      arabic: 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِٱللَّٰهِ',
+      transliterated: 'Lā ḥawla wa-lā quwwata illā bi-llāh',
+      meaning: 'There is no power except with Allāh',
+      target: 100,
+    ),
+    _Dhikr(
+      arabic: 'ٱللَّٰهُمَّ صَلِّ عَلَىٰ مُحَمَّد',
+      transliterated: 'Allāhumma ṣalli ʿalā Muḥammad',
+      meaning: 'O Allāh, send blessings upon Muḥammad',
+      target: 10,
+    ),
+    _Dhikr(
+      arabic: 'حَسْبُنَا ٱللَّٰهُ وَنِعْمَ ٱلْوَكِيل',
+      transliterated: 'Ḥasbunā-llāhu wa-niʿma l-wakīl',
+      meaning: 'Allāh is sufficient for us — the best trustee',
       target: 100,
     ),
   ];
