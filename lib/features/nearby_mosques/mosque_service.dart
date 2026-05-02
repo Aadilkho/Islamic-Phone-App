@@ -31,10 +31,13 @@ class MosqueService {
     if (_cache.containsKey(cacheKey)) return _cache[cacheKey]!;
 
     final String query = _buildQuery(latitude, longitude, radiusMeters);
-    final Uri uri = Uri.parse('$_endpoint?data=${Uri.encodeComponent(query)}');
 
-    final http.Response response =
-        await _client.get(uri).timeout(_timeout);
+    final http.Response response = await _client
+        .post(
+          Uri.parse(_endpoint),
+          body: <String, String>{'data': query},
+        )
+        .timeout(_timeout);
 
     if (response.statusCode != 200) {
       throw MosqueServiceException(

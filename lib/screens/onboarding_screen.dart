@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../core/app_routes.dart';
 import '../core/branding.dart';
+import '../features/nearby_mosques/mosque.dart';
+import '../features/nearby_mosques/mosque_service.dart';
 import '../features/prayer_times/prayer_times_service.dart';
 import '../services/location_service.dart';
 import '../services/notification_service.dart';
@@ -36,7 +38,7 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pages = PageController();
   int _index = 0;
-  static const int _totalSteps = 6;
+  int _totalSteps = 6;
 
   @override
   void dispose() {
@@ -77,6 +79,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final SakinaTokens s = context.sakina;
     final SakinaServices services = SakinaServices.of(context);
     final bool isMale = services.onboarding.userSex == UserSex.male;
+    _totalSteps = isMale ? 7 : 6;
     return Scaffold(
       backgroundColor: s.bg,
       body: SafeArea(
@@ -86,7 +89,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               index: _index,
               total: _totalSteps,
               onBack: _index > 0 ? _back : null,
-              onSkip: _index >= 1 && _index <= 5 && _index != 3
+              onSkip: _index >= 1 && _index < _totalSteps - 1 && _index != 3
                   ? _next
                   : null,
             ),
@@ -109,13 +112,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     onboarding: services.onboarding,
                     onNext: _next,
                   ),
-                  // Step 5 = mosque pin (males only) OR notifications.
-                  isMale
-                      ? _StepMosque(onNext: _next)
-                      : _StepNotifications(
-                          notifications: services.notifications,
-                          onFinish: _finish,
-                        ),
+                  // Step 5 = mosque finder (males only).
+                  if (isMale)
+                    _StepMosque(
+                      onboarding: services.onboarding,
+                      onNext: _next,
+                    ),
+                  // Step 5 (females) / Step 6 (males) = notifications.
+                  _StepNotifications(
+                    notifications: services.notifications,
+                    onNext: _next,
+                  ),
                 ],
               ),
             ),
@@ -589,10 +596,15 @@ class _StepProfile extends StatelessWidget {
       };
 }
 
-// ─── Step 5a — Mosque pin (males only) ───────────────────────────────
+// ─── Step 5a — Mosque finder (males only) ────────────────────────────
 
 class _StepMosque extends StatefulWidget {
-  const _StepMosque({required this.onNext});
+  const _StepMosque({
+    required this.onboarding,
+    required this.onNext,
+  });
+
+  final OnboardingState onboarding;
   final VoidCallback onNext;
 
   @override
@@ -600,26 +612,87 @@ class _StepMosque extends StatefulWidget {
 }
 
 class _StepMosqueState extends State<_StepMosque> {
-  bool _busy = false;
-  String? _error;
+  final MosqueService _mosqueService = MosqueService();
+  final TextEditingController _searchCtrl = TextEditingController();
 
-  Future<void> _capture() async {
+  List<Mosque> _allMosques = <Mosque>[];
+  List<Mosque> _displayed = <Mosque>[];
+  bool _loading = false;
+  String? _error;
+  String? _selectedId;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchCtrl.addListener(_onSearch);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadMosques());
+  }
+
+  @override
+  void dispose() {
+    _mosqueService.dispose();
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  void _onSearch() {
+    final String q = _searchCtrl.text.toLowerCase().trim();
     setState(() {
-      _busy = true;
+      if (q.isEmpty) {
+        _displayed = _allMosques.take(5).toList();
+      } else {
+        _displayed = _allMosques
+            .where(
+              (Mosque m) =>
+                  m.name.toLowerCase().contains(q) ||
+                  (m.address?.toLowerCase().contains(q) ?? false),
+            )
+            .take(5)
+            .toList();
+      }
+    });
+  }
+
+  Future<void> _loadMosques() async {
+    if (!mounted) return;
+    setState(() {
+      _loading = true;
       _error = null;
     });
-    final SakinaServices services = SakinaServices.of(context);
     try {
-      final UserLocation fresh = await services.location.refresh();
-      await services.onboarding.setHomeMosque(fresh.latitude, fresh.longitude);
+      final UserLocation? loc =
+          await SakinaServices.of(context).location.cached();
+      if (loc == null) {
+        if (!mounted) return;
+        setState(() {
+          _error = 'no_location';
+          _loading = false;
+        });
+        return;
+      }
+      final List<Mosque> mosques = await _mosqueService.fetchNearby(
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        radiusMeters: 5000,
+      );
       if (!mounted) return;
-      widget.onNext();
-    } on LocationUnavailable catch (e) {
+      setState(() {
+        _allMosques = mosques;
+        _displayed = mosques.take(5).toList();
+        _loading = false;
+      });
+    } catch (e) {
       if (!mounted) return;
-      setState(() => _error = e.reason);
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      setState(() {
+        _error = 'fetch_failed';
+        _loading = false;
+      });
     }
+  }
+
+  Future<void> _select(Mosque mosque) async {
+    setState(() => _selectedId = mosque.id);
+    await widget.onboarding.setHomeMosque(mosque.lat, mosque.lng);
   }
 
   @override
@@ -627,82 +700,276 @@ class _StepMosqueState extends State<_StepMosque> {
     final SakinaTokens s = context.sakina;
     return _StepScaffold(
       eyebrow: 'Mosque',
-      title: 'Pin your mosque',
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: RawTokens.sp4),
-        child: Column(
+      title: 'Your home mosque',
+      body: AnimatedBuilder(
+        animation: widget.onboarding,
+        builder: (BuildContext context, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text(
-              'Tap the button below while you are at your mosque. '
-              "We'll save its coordinates locally so the app can mark "
-              'your visits automatically when you arrive within prayer '
-              'time.',
-              textAlign: TextAlign.center,
+            // ── Search field ─────────────────────────────────────────
+            TextField(
+              controller: _searchCtrl,
+              decoration: InputDecoration(
+                hintText: 'Search by name…',
+                hintStyle: TextStyle(
+                  fontFamily: RawTokens.fontUi,
+                  fontSize: RawTokens.fs14,
+                  color: s.fg3,
+                ),
+                prefixIcon: Icon(Icons.search, size: 18, color: s.fg3),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                isDense: true,
+                filled: true,
+                fillColor: s.bgRaised,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+                  borderSide: BorderSide(color: s.divider),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+                  borderSide: BorderSide(color: s.divider),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+                  borderSide: BorderSide(color: s.accent),
+                ),
+              ),
               style: TextStyle(
                 fontFamily: RawTokens.fontUi,
                 fontSize: RawTokens.fs14,
+                color: s.fg1,
+              ),
+            ),
+            const SizedBox(height: RawTokens.sp3),
+            // ── Mosque list ──────────────────────────────────────────
+            _buildList(s),
+            const SizedBox(height: RawTokens.sp4),
+            Divider(color: s.divider),
+            const SizedBox(height: RawTokens.sp3),
+            // ── Location tracking explanation ────────────────────────
+            Row(
+              children: <Widget>[
+                Icon(Icons.location_on_outlined, size: 14, color: s.fg3),
+                const SizedBox(width: 5),
+                Text(
+                  'LOCATION TRACKING',
+                  style: TextStyle(
+                    fontFamily: RawTokens.fontUi,
+                    fontSize: 10,
+                    color: s.fg3,
+                    letterSpacing: 0.08 * 10,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: RawTokens.sp2),
+            Text(
+              'The app uses your location to automatically detect '
+              'when you arrive at your mosque during prayer time '
+              'and mark the visit in your habits tracker. '
+              'Your location never leaves your phone.',
+              style: TextStyle(
+                fontFamily: RawTokens.fontUi,
+                fontSize: 12,
                 color: s.fg2,
                 height: 1.55,
               ),
             ),
-            const SizedBox(height: RawTokens.sp4),
+            const SizedBox(height: RawTokens.sp2),
+            SwitchListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                'Auto-detect mosque visits',
+                style: TextStyle(
+                  fontFamily: RawTokens.fontUi,
+                  fontSize: RawTokens.fs14,
+                  color: s.fg1,
+                ),
+              ),
+              subtitle: Text(
+                'Can be changed any time in Settings.',
+                style: TextStyle(
+                  fontFamily: RawTokens.fontUi,
+                  fontSize: 11,
+                  color: s.fg3,
+                ),
+              ),
+              value: widget.onboarding.mosqueAutoDetectEnabled,
+              onChanged: (bool v) => widget.onboarding.setMosqueAutoDetect(v),
+            ),
+          ],
+        ),
+      ),
+      cta: 'Continue',
+      onCta: widget.onNext,
+    );
+  }
+
+  Widget _buildList(SakinaTokens s) {
+    if (_loading) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: RawTokens.sp4),
+          child: CircularProgressIndicator(strokeWidth: 2, color: s.accent),
+        ),
+      );
+    }
+    if (_error != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: RawTokens.sp2),
+        child: Column(
+          children: <Widget>[
             Text(
-              'You can also skip and add it later in Settings.',
+              _error == 'no_location'
+                  ? 'Location not available. Go back and enable it first.'
+                  : "Couldn't load nearby mosques. Check your connection.",
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: RawTokens.fontUi,
                 fontSize: 12,
-                color: s.fg3,
+                color: s.warning,
+                height: 1.5,
               ),
             ),
-            if (_error != null) ...<Widget>[
-              const SizedBox(height: RawTokens.sp4),
-              Text(
-                _errorText(_error!),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: RawTokens.fontUi,
-                  fontSize: 12,
-                  color: s.warning,
-                ),
-              ),
-            ],
+            TextButton(onPressed: _loadMosques, child: const Text('Try again')),
           ],
         ),
-      ),
-      cta: _busy ? 'Capturing…' : 'Save current location',
-      onCta: _busy ? null : _capture,
+      );
+    }
+    if (_displayed.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: RawTokens.sp2),
+        child: Text(
+          'No mosques found nearby. You can set one later in Settings.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: RawTokens.fontUi,
+            fontSize: 12,
+            color: s.fg3,
+            height: 1.5,
+          ),
+        ),
+      );
+    }
+    return Column(
+      children: <Widget>[
+        for (int i = 0; i < _displayed.length; i++) ...<Widget>[
+          _MosqueTile(
+            mosque: _displayed[i],
+            selected: _selectedId == _displayed[i].id,
+            onTap: () => _select(_displayed[i]),
+          ),
+          if (i < _displayed.length - 1) const SizedBox(height: 8),
+        ],
+      ],
     );
-  }
-
-  static String _errorText(String reason) {
-    return switch (reason) {
-      'service_disabled' =>
-        'Location services are off. Turn them on in your device settings.',
-      'permission_denied' => 'Permission denied — tap to ask again.',
-      'permission_denied_forever' =>
-        'Location is permanently blocked. Enable it in app settings.',
-      _ => "Couldn't get a location fix.",
-    };
   }
 }
 
-// ─── Step 5b — Notifications (also the final step for non-males) ─────
+// ─── Mosque selection tile ────────────────────────────────────────────
+
+class _MosqueTile extends StatelessWidget {
+  const _MosqueTile({
+    required this.mosque,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Mosque mosque;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final SakinaTokens s = context.sakina;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: RawTokens.sp3,
+          vertical: RawTokens.sp2,
+        ),
+        decoration: BoxDecoration(
+          color: selected ? s.accent.withValues(alpha: 0.08) : s.bgRaised,
+          borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+          border: Border.all(
+            color: selected ? s.accent : s.divider,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              Icons.mosque_outlined,
+              size: 18,
+              color: selected ? s.accent : s.fg3,
+            ),
+            const SizedBox(width: RawTokens.sp3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    mosque.name,
+                    style: TextStyle(
+                      fontFamily: RawTokens.fontUi,
+                      fontSize: RawTokens.fs14,
+                      color: s.fg1,
+                    ),
+                  ),
+                  if (mosque.address != null)
+                    Text(
+                      mosque.address!,
+                      style: TextStyle(
+                        fontFamily: RawTokens.fontUi,
+                        fontSize: 11,
+                        color: s.fg3,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (selected)
+              Icon(Icons.check_circle, size: 18, color: s.accent),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Step 5b / 6 — Notifications (final step for all users) ──────────
 
 class _StepNotifications extends StatefulWidget {
   const _StepNotifications({
     required this.notifications,
-    required this.onFinish,
+    required this.onNext,
   });
 
   final NotificationService notifications;
-  final VoidCallback onFinish;
+  final VoidCallback onNext;
 
   @override
   State<_StepNotifications> createState() => _StepNotificationsState();
 }
 
 class _StepNotificationsState extends State<_StepNotifications> {
+  bool _enabling = false;
+
+  Future<void> _enableAll() async {
+    setState(() => _enabling = true);
+    await widget.notifications.requestPermission();
+    for (final String key in PrayerKey.all) {
+      await widget.notifications.setEnabled(key, true);
+    }
+    if (mounted) setState(() => _enabling = false);
+  }
+
   Future<void> _toggle(String key, bool v) async {
     if (v) await widget.notifications.requestPermission();
     await widget.notifications.setEnabled(key, v);
@@ -712,19 +979,63 @@ class _StepNotificationsState extends State<_StepNotifications> {
   Widget build(BuildContext context) {
     final SakinaTokens s = context.sakina;
     return _StepScaffold(
-      eyebrow: 'Reminders (optional)',
-      title: 'Which prayers should we remind you of?',
+      eyebrow: 'Notifications (optional)',
+      title: 'Stay connected to prayer',
       body: AnimatedBuilder(
         animation: widget.notifications,
         builder: (BuildContext context, _) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: RawTokens.sp4),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              Text(
+                'Receive prayer-time alerts, Quran reading reminders, '
+                'and dhikr prompts after each salah.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: RawTokens.fontUi,
+                  fontSize: RawTokens.fs14,
+                  color: s.fg2,
+                  height: 1.55,
+                ),
+              ),
+              const SizedBox(height: RawTokens.sp4),
+              OutlinedButton.icon(
+                onPressed: _enabling ? null : _enableAll,
+                icon: Icon(
+                  Icons.notifications_outlined,
+                  size: 18,
+                  color: _enabling ? s.fg3 : s.accent,
+                ),
+                label: Text(
+                  _enabling ? 'Enabling…' : 'Enable all prayer notifications',
+                ),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  side: BorderSide(color: _enabling ? s.divider : s.accent),
+                  foregroundColor: _enabling ? s.fg3 : s.accent,
+                  textStyle: TextStyle(
+                    fontFamily: RawTokens.fontUi,
+                    fontSize: RawTokens.fs14,
+                    fontWeight: RawTokens.fwMedium,
+                  ),
+                ),
+              ),
+              const SizedBox(height: RawTokens.sp4),
+              Divider(color: s.divider),
+              const SizedBox(height: RawTokens.sp1),
               for (final String key in PrayerKey.all)
                 SwitchListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  title: Text(_label(key)),
+                  title: Text(
+                    _label(key),
+                    style: TextStyle(
+                      fontFamily: RawTokens.fontUi,
+                      fontSize: RawTokens.fs14,
+                      color: s.fg1,
+                    ),
+                  ),
                   value: widget.notifications.isEnabled(key),
                   onChanged: (bool v) => _toggle(key, v),
                 ),
@@ -742,7 +1053,7 @@ class _StepNotificationsState extends State<_StepNotifications> {
         ),
       ),
       cta: "I'm done",
-      onCta: widget.onFinish,
+      onCta: widget.onNext,
     );
   }
 
