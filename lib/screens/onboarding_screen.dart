@@ -648,7 +648,6 @@ class _StepMosqueState extends State<_StepMosque> {
                   m.name.toLowerCase().contains(q) ||
                   (m.address?.toLowerCase().contains(q) ?? false),
             )
-            .take(5)
             .toList();
       }
     });

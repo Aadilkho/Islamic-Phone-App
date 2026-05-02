@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -6,10 +7,9 @@ import 'mosque.dart';
 
 /// Queries the OpenStreetMap Overpass API for nearby mosques.
 ///
-/// Tries the primary endpoint first, then falls back to a mirror if it fails.
-/// Each call uses HTTP POST with the OverpassQL query in the body. Results are
-/// cached in-memory for the lifetime of the object; call [clearCache] to force
-/// a fresh fetch.
+/// Fires POST requests to all [_endpoints] simultaneously and returns the
+/// first successful response, so a slow or down mirror never blocks the user.
+/// Results are cached in-memory per (lat, lng, radius) key.
 class MosqueService {
   MosqueService({http.Client? client}) : _client = client ?? http.Client();
 
@@ -18,14 +18,17 @@ class MosqueService {
     'https://overpass.kumi.systems/api/interpreter',
     'https://overpass.openstreetmap.ru/api/interpreter',
   ];
-  static const Duration _timeout = Duration(seconds: 25);
+
+  /// Per-request timeout. All endpoints are tried in parallel so the
+  /// effective wall-clock wait is at most this duration.
+  static const Duration _timeout = Duration(seconds: 8);
 
   final http.Client _client;
   final Map<String, List<Mosque>> _cache = <String, List<Mosque>>{};
 
   /// Fetches mosques within [radiusMeters] of the given coordinates.
-  /// Tries each endpoint in [_endpoints] in order; throws only if all fail.
-  /// Results are sorted by ascending distance.
+  /// Returns the first successful response from any mirror; throws only if
+  /// every mirror fails. Results are sorted by ascending distance.
   Future<List<Mosque>> fetchNearby({
     required double latitude,
     required double longitude,
@@ -35,55 +38,84 @@ class MosqueService {
     if (_cache.containsKey(cacheKey)) return _cache[cacheKey]!;
 
     final String query = _buildQuery(latitude, longitude, radiusMeters);
-    Object? lastError;
 
-    for (final String endpoint in _endpoints) {
-      try {
-        final http.Response response = await _client
-            .post(
-              Uri.parse(endpoint),
-              body: <String, String>{'data': query},
-            )
-            .timeout(_timeout);
+    final List<Mosque> mosques = await _firstSuccessful(
+      _endpoints.map(
+        (String ep) => _postQuery(ep, query, latitude, longitude),
+      ),
+    );
 
-        if (response.statusCode != 200) {
-          lastError =
-              MosqueServiceException('Overpass returned ${response.statusCode}');
-          continue;
-        }
-
-        final Map<String, dynamic> json =
-            jsonDecode(response.body) as Map<String, dynamic>;
-        final List<dynamic> elements =
-            (json['elements'] as List<dynamic>?) ?? <dynamic>[];
-
-        final List<Mosque> mosques = elements
-            .map((dynamic e) => _parseElement(e as Map<String, dynamic>))
-            .whereType<Mosque>()
-            .toList()
-          ..sort((Mosque a, Mosque b) => a
-              .distanceTo(latitude, longitude)
-              .compareTo(b.distanceTo(latitude, longitude)));
-
-        _cache[cacheKey] = mosques;
-        return mosques;
-      } catch (e) {
-        lastError = e;
-      }
-    }
-
-    throw lastError ??
-        const MosqueServiceException('All Overpass endpoints failed');
+    _cache[cacheKey] = mosques;
+    return mosques;
   }
 
   void clearCache() => _cache.clear();
 
   void dispose() => _client.close();
 
-  // ── Helpers ────────────────────────────────────────────────────────
+  // ── Helpers ─────────────────────────────────────────────────────────
+
+  Future<List<Mosque>> _postQuery(
+    String endpoint,
+    String query,
+    double latitude,
+    double longitude,
+  ) async {
+    final http.Response response = await _client
+        .post(Uri.parse(endpoint), body: <String, String>{'data': query})
+        .timeout(_timeout);
+
+    if (response.statusCode != 200) {
+      throw MosqueServiceException('Overpass returned ${response.statusCode}');
+    }
+
+    final Map<String, dynamic> json =
+        jsonDecode(response.body) as Map<String, dynamic>;
+    final List<dynamic> elements =
+        (json['elements'] as List<dynamic>?) ?? <dynamic>[];
+
+    return elements
+        .map((dynamic e) => _parseElement(e as Map<String, dynamic>))
+        .whereType<Mosque>()
+        .toList()
+      ..sort((Mosque a, Mosque b) => a
+          .distanceTo(latitude, longitude)
+          .compareTo(b.distanceTo(latitude, longitude)));
+  }
+
+  /// Returns the first future in [source] that completes successfully.
+  /// All futures run concurrently. Throws if every one fails.
+  static Future<T> _firstSuccessful<T>(Iterable<Future<T>> source) {
+    final List<Future<T>> futures = source.toList();
+    if (futures.isEmpty) {
+      return Future<T>.error(
+          const MosqueServiceException('No endpoints configured'));
+    }
+
+    final Completer<T> completer = Completer<T>();
+    int failCount = 0;
+    Object lastError =
+        const MosqueServiceException('All Overpass mirrors failed');
+
+    for (final Future<T> future in futures) {
+      future.then(
+        (T value) {
+          if (!completer.isCompleted) completer.complete(value);
+        },
+        onError: (Object e) {
+          lastError = e;
+          if (++failCount == futures.length && !completer.isCompleted) {
+            completer.completeError(lastError);
+          }
+        },
+      );
+    }
+
+    return completer.future;
+  }
 
   static String _buildQuery(double lat, double lng, int radius) => '''
-[out:json][timeout:18];
+[out:json][timeout:6];
 (
   node["amenity"="place_of_worship"]["religion"="muslim"](around:$radius,$lat,$lng);
   way["amenity"="place_of_worship"]["religion"="muslim"](around:$radius,$lat,$lng);
@@ -97,7 +129,6 @@ out body center;
     final Map<String, dynamic> tags =
         (el['tags'] as Map<String, dynamic>?) ?? <String, dynamic>{};
 
-    // Coordinates: nodes have top-level lat/lon; ways/relations have center.
     double? lat;
     double? lng;
     if (type == 'node') {
@@ -120,7 +151,6 @@ out body center;
   }
 
   static String _resolveName(Map<String, dynamic> tags) {
-    // Prefer English name, fall back to generic name, then a placeholder.
     final String? en = tags['name:en'] as String?;
     final String? any = tags['name'] as String?;
     return (en ?? any ?? '').trim().isNotEmpty
@@ -134,8 +164,11 @@ out body center;
     final String? street = tags['addr:street'] as String?;
     final String? suburb = tags['addr:suburb'] as String?;
     final String? city = tags['addr:city'] as String?;
-    if (num != null && street != null) parts.add('$num $street');
-    else if (street != null) parts.add(street);
+    if (num != null && street != null) {
+      parts.add('$num $street');
+    } else if (street != null) {
+      parts.add(street);
+    }
     if (suburb != null) parts.add(suburb);
     if (city != null) parts.add(city);
     return parts.isEmpty ? null : parts.join(', ');
