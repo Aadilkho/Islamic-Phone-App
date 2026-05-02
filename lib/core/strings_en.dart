@@ -60,6 +60,18 @@ abstract final class AppStrings {
   static const String remindersHeader = 'reminders';
   static const String fajrOnTime = 'fajr on time · 8 weeks';
 
+  // ─── Nearby mosques ─────────────────────────────────────────────
+  static const String nearbyMosquesTitle = 'Nearby mosques';
+  static const String nearbyMosquesSubtitle = 'find a masjid near you';
+  static const String mosqueSearching = 'Looking for mosques nearby…';
+  static const String mosqueEmpty = 'No mosques found within this radius.';
+  static const String mosqueError = 'Could not load mosques. Check your connection.';
+  static const String mosqueRetry = 'Try again';
+  static const String mosqueLogVisit = 'Log visit';
+  static const String mosqueVisitLogged = 'Visit logged';
+  static String mosqueDistanceKm(double km) =>
+      km < 1 ? '${(km * 1000).round()} m' : '${km.toStringAsFixed(1)} km';
+
   // ─── Splash ─────────────────────────────────────────────────────
   static const String tapToBegin = 'tap to begin';
 

@@ -125,6 +125,25 @@ class HabitsRepository extends ChangeNotifier {
     return sum;
   }
 
+  // ── Tasbih in-progress (draft) count ──────────────────────────────
+  // Survives navigation so the user returns to where they left off.
+  // Keyed per dhikr transliteration: "tasbih.draft.count.<dhikrKey>".
+  // The selected dhikr index is stored separately.
+
+  static const String _kDraftCountPrefix = 'tasbih.draft.count.';
+  static const String _kDraftIndex = 'tasbih.draft.index';
+
+  int loadDraftCount(String dhikrKey) =>
+      _prefs.getInt('$_kDraftCountPrefix$dhikrKey') ?? 0;
+
+  Future<void> saveDraftCount(String dhikrKey, int count) =>
+      _prefs.setInt('$_kDraftCountPrefix$dhikrKey', count);
+
+  int loadDraftIndex() => _prefs.getInt(_kDraftIndex) ?? 0;
+
+  Future<void> saveDraftIndex(int index) =>
+      _prefs.setInt(_kDraftIndex, index);
+
   // ── Quran daily-goal hook ──────────────────────────────────────────
 
   /// Set by [QuranRepository.advanceForToday] when the goal is met.

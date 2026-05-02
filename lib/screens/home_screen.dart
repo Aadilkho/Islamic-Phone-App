@@ -142,6 +142,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: RawTokens.sp3 + 2),
                     _BookmarkCard(onOpen: () => context.go(AppRoutes.quran)),
+                    const SizedBox(height: RawTokens.sp3 + 2),
+                    _NearbyMosquesCard(
+                      onTap: () => context.push(AppRoutes.nearbyMosques),
+                    ),
                   ],
                 ),
               ),
@@ -1639,4 +1643,72 @@ class PrayerSettingsSheet extends StatelessWidget {
         CalculationMethod.tehran => 'Tehran',
         CalculationMethod.northAmerica => 'North America (ISNA)',
       };
+}
+
+/// Quick-access card that opens the Nearby Mosques screen.
+class _NearbyMosquesCard extends StatelessWidget {
+  const _NearbyMosquesCard({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final SakinaTokens s = context.sakina;
+    return Material(
+      color: s.bgRaised,
+      borderRadius: BorderRadius.circular(RawTokens.radiusLg),
+      elevation: 0,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(RawTokens.radiusLg),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(RawTokens.radiusLg),
+            boxShadow: s.shadowWhisper,
+          ),
+          padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 40,
+                height: 40,
+                margin: const EdgeInsets.only(right: RawTokens.sp4),
+                decoration: BoxDecoration(
+                  color: s.accent.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+                ),
+                child: Icon(Icons.mosque_outlined, size: 20, color: s.accent),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      AppStrings.nearbyMosquesTitle,
+                      style: TextStyle(
+                        fontFamily: RawTokens.fontDisplay,
+                        fontSize: RawTokens.fs18,
+                        color: s.fg1,
+                        letterSpacing: -0.015 * RawTokens.fs18,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      AppStrings.nearbyMosquesSubtitle,
+                      style: TextStyle(
+                        fontFamily: RawTokens.fontUi,
+                        fontSize: 11,
+                        color: s.fg3,
+                        letterSpacing: 0.03 * 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, size: 18, color: s.fg3),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -32,8 +32,8 @@ class TasbihScreen extends StatefulWidget {
 
 class _TasbihScreenState extends State<TasbihScreen>
     with SingleTickerProviderStateMixin {
-  /// 5 dhikrs from the design — short and well-known. Targets follow the
-  /// Sunnah pattern after ṣalāh: 33/33/34, then two longer entries.
+  /// 10 easy dhikr — all authenticated from Sunnah. The first three follow
+  /// the post-ṣalāh pattern (33/33/34); the rest are recommended wird.
   static const List<_Dhikr> _dhikrs = <_Dhikr>[
     _Dhikr(
       arabic: 'سُبْحَانَ ٱللَّٰه',
@@ -65,6 +65,36 @@ class _TasbihScreenState extends State<TasbihScreen>
       meaning: "I seek Allāh's forgiveness",
       target: 100,
     ),
+    _Dhikr(
+      arabic: 'سُبْحَانَ ٱللَّٰهِ وَبِحَمْدِهِ',
+      transliterated: 'Subḥāna-llāhi wa-biḥamdih',
+      meaning: 'Glory and praise be to Allāh',
+      target: 100,
+    ),
+    _Dhikr(
+      arabic: 'سُبْحَانَ ٱللَّٰهِ ٱلْعَظِيم',
+      transliterated: 'Subḥāna-llāhi l-ʿaẓīm',
+      meaning: 'Glory be to Allāh the Magnificent',
+      target: 100,
+    ),
+    _Dhikr(
+      arabic: 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِٱللَّٰهِ',
+      transliterated: 'Lā ḥawla wa-lā quwwata illā bi-llāh',
+      meaning: 'There is no power except with Allāh',
+      target: 100,
+    ),
+    _Dhikr(
+      arabic: 'ٱللَّٰهُمَّ صَلِّ عَلَىٰ مُحَمَّد',
+      transliterated: 'Allāhumma ṣalli ʿalā Muḥammad',
+      meaning: 'O Allāh, send blessings upon Muḥammad',
+      target: 10,
+    ),
+    _Dhikr(
+      arabic: 'حَسْبُنَا ٱللَّٰهُ وَنِعْمَ ٱلْوَكِيل',
+      transliterated: 'Ḥasbunā-llāhu wa-niʿma l-wakīl',
+      meaning: 'Allāh is sufficient for us — the best trustee',
+      target: 100,
+    ),
   ];
 
   int _index = 0;
@@ -90,6 +120,23 @@ class _TasbihScreenState extends State<TasbihScreen>
         weight: 1,
       ),
     ]).animate(CurvedAnimation(parent: _tick, curve: RawTokens.easeSettle));
+    // Restore the dhikr the user was on and their in-progress count.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _restoreDraft());
+  }
+
+  void _restoreDraft() {
+    if (!mounted) return;
+    final HabitsRepository habits = SakinaServices.of(context).habits;
+    final int savedIndex =
+        habits.loadDraftIndex().clamp(0, _dhikrs.length - 1);
+    final int savedCount =
+        habits.loadDraftCount(_dhikrs[savedIndex].transliterated);
+    if (savedIndex != _index || savedCount != _count) {
+      setState(() {
+        _index = savedIndex;
+        _count = savedCount;
+      });
+    }
   }
 
   @override
@@ -100,30 +147,39 @@ class _TasbihScreenState extends State<TasbihScreen>
 
   Future<void> _increment() async {
     final _Dhikr current = _dhikrs[_index];
-    if (_count >= current.target) return;
     final HabitsRepository habits = SakinaServices.of(context).habits;
     final int next = _count + 1;
     setState(() => _count = next);
     _tick.forward(from: 0);
-    HapticFeedback.selectionClick();
     await habits.logTasbihTap();
+    await habits.saveDraftCount(current.transliterated, next);
     if (next == current.target) {
-      // Just completed a session — record it and give a stronger haptic.
+      // Exactly at target — strongest haptic + session recorded.
       HapticFeedback.mediumImpact();
       await habits.completeTasbihSession(current.transliterated);
+    } else if (next > current.target) {
+      // Past target — lighter haptic so the user feels the difference.
+      HapticFeedback.lightImpact();
+    } else {
+      HapticFeedback.selectionClick();
     }
   }
 
   void _reset() {
+    final HabitsRepository habits = SakinaServices.of(context).habits;
     setState(() => _count = 0);
+    habits.saveDraftCount(_dhikrs[_index].transliterated, 0);
     HapticFeedback.lightImpact();
   }
 
   void _selectDhikr(int i) {
+    final HabitsRepository habits = SakinaServices.of(context).habits;
+    final int savedCount = habits.loadDraftCount(_dhikrs[i].transliterated);
     setState(() {
       _index = i;
-      _count = 0;
+      _count = savedCount;
     });
+    habits.saveDraftIndex(i);
   }
 
   void _previousDhikr() {
@@ -203,7 +259,7 @@ class _TasbihScreenState extends State<TasbihScreen>
                 Expanded(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: completed ? null : _increment,
+                    onTap: _increment,
                     child: Stack(
                       alignment: Alignment.center,
                       children: <Widget>[

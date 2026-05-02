@@ -3,10 +3,20 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Background: Warm Midnight (dark walnut) #2A1F18 -->
     <path
-        android:fillColor="#4B6B8F"
+        android:fillColor="#2A1F18"
         android:pathData="M0,0h108v108h-108z" />
+    <!-- 8-point khatam star: Saffron #C8953D (R=30, r=13, centre 54,54) -->
     <path
-        android:fillColor="#F5ECD9"
-        android:pathData="M54,26 L60.6,41.2 L77,43.8 L65,55.4 L68.2,72 L54,63.4 L39.8,72 L43,55.4 L31,43.8 L47.4,41.2 Z" />
+        android:fillColor="#C8953D"
+        android:pathData="M54,24 L59.0,42.0 L75.2,32.8 L66.0,49.0 L84,54 L66.0,59.0 L75.2,75.2 L59.0,66.0 L54,84 L49.0,66.0 L32.8,75.2 L42.0,59.0 L24,54 L42.0,49.0 L32.8,32.8 L49.0,42.0 Z" />
+    <!-- Inner diamond: Parchment #EFE3C8 -->
+    <path
+        android:fillColor="#EFE3C8"
+        android:pathData="M54,42 L66,54 L54,66 L42,54 Z" />
+    <!-- Centre dot: Parchment -->
+    <path
+        android:fillColor="#EFE3C8"
+        android:pathData="M54,50 A4,4 0 1,1 54,58 A4,4 0 1,1 54,50 Z" />
 </vector>
