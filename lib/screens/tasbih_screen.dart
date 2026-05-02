@@ -90,6 +90,23 @@ class _TasbihScreenState extends State<TasbihScreen>
         weight: 1,
       ),
     ]).animate(CurvedAnimation(parent: _tick, curve: RawTokens.easeSettle));
+    // Restore the dhikr the user was on and their in-progress count.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _restoreDraft());
+  }
+
+  void _restoreDraft() {
+    if (!mounted) return;
+    final HabitsRepository habits = SakinaServices.of(context).habits;
+    final int savedIndex =
+        habits.loadDraftIndex().clamp(0, _dhikrs.length - 1);
+    final int savedCount =
+        habits.loadDraftCount(_dhikrs[savedIndex].transliterated);
+    if (savedIndex != _index || savedCount != _count) {
+      setState(() {
+        _index = savedIndex;
+        _count = savedCount;
+      });
+    }
   }
 
   @override
@@ -105,6 +122,7 @@ class _TasbihScreenState extends State<TasbihScreen>
     setState(() => _count = next);
     _tick.forward(from: 0);
     await habits.logTasbihTap();
+    await habits.saveDraftCount(current.transliterated, next);
     if (next == current.target) {
       // Exactly at target — strongest haptic + session recorded.
       HapticFeedback.mediumImpact();
@@ -118,15 +136,20 @@ class _TasbihScreenState extends State<TasbihScreen>
   }
 
   void _reset() {
+    final HabitsRepository habits = SakinaServices.of(context).habits;
     setState(() => _count = 0);
+    habits.saveDraftCount(_dhikrs[_index].transliterated, 0);
     HapticFeedback.lightImpact();
   }
 
   void _selectDhikr(int i) {
+    final HabitsRepository habits = SakinaServices.of(context).habits;
+    final int savedCount = habits.loadDraftCount(_dhikrs[i].transliterated);
     setState(() {
       _index = i;
-      _count = 0;
+      _count = savedCount;
     });
+    habits.saveDraftIndex(i);
   }
 
   void _previousDhikr() {

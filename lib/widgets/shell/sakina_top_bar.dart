@@ -35,53 +35,60 @@ class SakinaTopBar extends StatelessWidget {
         color: s.bg,
         border: Border(bottom: BorderSide(color: s.hairline, width: 1)),
       ),
-      child: Row(
+      // Stack keeps the title absolutely centred regardless of how wide the
+    // trailing widget is (e.g. two icon buttons on the Qiblah screen).
+    child: Stack(
+        alignment: Alignment.center,
         children: <Widget>[
-          SizedBox(
-            width: 40,
-            child: onBack != null
-                ? IconButton(
-                    onPressed: onBack,
-                    padding: EdgeInsets.zero,
-                    visualDensity: VisualDensity.compact,
-                    icon: Icon(Icons.arrow_back, color: s.fg1, size: 22),
-                  )
-                : null,
-          ),
-          Expanded(
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
+          // Title — always centred over the full bar width.
+          Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontFamily: RawTokens.fontDisplay,
+                    fontSize: RawTokens.fs18,
+                    color: s.fg1,
+                    letterSpacing: -0.01 * RawTokens.fs18,
+                  ),
+                ),
+                if (hasSubtitle) ...<Widget>[
+                  const SizedBox(height: 2),
                   Text(
-                    title,
+                    subtitle!,
                     style: TextStyle(
-                      fontFamily: RawTokens.fontDisplay,
-                      fontSize: RawTokens.fs18,
-                      color: s.fg1,
-                      letterSpacing: -0.01 * RawTokens.fs18,
+                      fontFamily: RawTokens.fontUi,
+                      fontSize: 11,
+                      color: s.fg3,
+                      letterSpacing: 0.02 * 11,
                     ),
                   ),
-                  if (hasSubtitle) ...<Widget>[
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle!,
-                      style: TextStyle(
-                        fontFamily: RawTokens.fontUi,
-                        fontSize: 11,
-                        color: s.fg3,
-                        letterSpacing: 0.02 * 11,
-                      ),
-                    ),
-                  ],
                 ],
-              ),
+              ],
             ),
           ),
-          SizedBox(
-            width: 40,
-            child: Align(alignment: Alignment.centerRight, child: trailing),
-          ),
+          // Back button — left edge.
+          if (onBack != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SizedBox(
+                width: 40,
+                child: IconButton(
+                  onPressed: onBack,
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Icons.arrow_back, color: s.fg1, size: 22),
+                ),
+              ),
+            ),
+          // Trailing widget — right edge, unconstrained width.
+          if (trailing != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: trailing,
+            ),
         ],
       ),
     );
