@@ -619,6 +619,7 @@ class _StepMosqueState extends State<_StepMosque> {
   List<Mosque> _displayed = <Mosque>[];
   bool _loading = false;
   String? _error;
+  String? _errorDetail;
   String? _selectedId;
 
   @override
@@ -685,6 +686,7 @@ class _StepMosqueState extends State<_StepMosque> {
       if (!mounted) return;
       setState(() {
         _error = 'fetch_failed';
+        _errorDetail = e.toString();
         _loading = false;
       });
     }
@@ -826,7 +828,7 @@ class _StepMosqueState extends State<_StepMosque> {
             Text(
               _error == 'no_location'
                   ? 'Location not available. Go back and enable it first.'
-                  : "Couldn't load nearby mosques. Check your connection.",
+                  : "Couldn't load nearby mosques — check your connection and try again.",
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: RawTokens.fontUi,
@@ -835,6 +837,19 @@ class _StepMosqueState extends State<_StepMosque> {
                 height: 1.5,
               ),
             ),
+            if (_errorDetail != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  _errorDetail!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: RawTokens.fontUi,
+                    fontSize: 10,
+                    color: s.fg3,
+                  ),
+                ),
+              ),
             TextButton(onPressed: _loadMosques, child: const Text('Try again')),
           ],
         ),

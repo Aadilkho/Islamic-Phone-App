@@ -6,21 +6,25 @@ import 'mosque.dart';
 
 /// Queries the OpenStreetMap Overpass API for nearby mosques.
 ///
-/// Free, no API key, global coverage. Each call is a single HTTP GET with
-/// the OverpassQL query encoded in the URL. Results are cached in-memory
-/// for the lifetime of the object so switching radius chips does not hammer
-/// the API; the caller can force a refresh by constructing a new service or
-/// calling [clearCache].
+/// Tries the primary endpoint first, then falls back to a mirror if it fails.
+/// Each call uses HTTP POST with the OverpassQL query in the body. Results are
+/// cached in-memory for the lifetime of the object; call [clearCache] to force
+/// a fresh fetch.
 class MosqueService {
   MosqueService({http.Client? client}) : _client = client ?? http.Client();
 
-  static const String _endpoint = 'https://overpass-api.de/api/interpreter';
-  static const Duration _timeout = Duration(seconds: 20);
+  static const List<String> _endpoints = <String>[
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+    'https://overpass.openstreetmap.ru/api/interpreter',
+  ];
+  static const Duration _timeout = Duration(seconds: 25);
 
   final http.Client _client;
   final Map<String, List<Mosque>> _cache = <String, List<Mosque>>{};
 
   /// Fetches mosques within [radiusMeters] of the given coordinates.
+  /// Tries each endpoint in [_endpoints] in order; throws only if all fail.
   /// Results are sorted by ascending distance.
   Future<List<Mosque>> fetchNearby({
     required double latitude,
@@ -31,34 +35,45 @@ class MosqueService {
     if (_cache.containsKey(cacheKey)) return _cache[cacheKey]!;
 
     final String query = _buildQuery(latitude, longitude, radiusMeters);
+    Object? lastError;
 
-    final http.Response response = await _client
-        .post(
-          Uri.parse(_endpoint),
-          body: <String, String>{'data': query},
-        )
-        .timeout(_timeout);
+    for (final String endpoint in _endpoints) {
+      try {
+        final http.Response response = await _client
+            .post(
+              Uri.parse(endpoint),
+              body: <String, String>{'data': query},
+            )
+            .timeout(_timeout);
 
-    if (response.statusCode != 200) {
-      throw MosqueServiceException(
-          'Overpass API returned ${response.statusCode}');
+        if (response.statusCode != 200) {
+          lastError =
+              MosqueServiceException('Overpass returned ${response.statusCode}');
+          continue;
+        }
+
+        final Map<String, dynamic> json =
+            jsonDecode(response.body) as Map<String, dynamic>;
+        final List<dynamic> elements =
+            (json['elements'] as List<dynamic>?) ?? <dynamic>[];
+
+        final List<Mosque> mosques = elements
+            .map((dynamic e) => _parseElement(e as Map<String, dynamic>))
+            .whereType<Mosque>()
+            .toList()
+          ..sort((Mosque a, Mosque b) => a
+              .distanceTo(latitude, longitude)
+              .compareTo(b.distanceTo(latitude, longitude)));
+
+        _cache[cacheKey] = mosques;
+        return mosques;
+      } catch (e) {
+        lastError = e;
+      }
     }
 
-    final Map<String, dynamic> json =
-        jsonDecode(response.body) as Map<String, dynamic>;
-    final List<dynamic> elements =
-        (json['elements'] as List<dynamic>?) ?? <dynamic>[];
-
-    final List<Mosque> mosques = elements
-        .map((dynamic e) => _parseElement(e as Map<String, dynamic>))
-        .whereType<Mosque>()
-        .toList()
-      ..sort((Mosque a, Mosque b) => a
-          .distanceTo(latitude, longitude)
-          .compareTo(b.distanceTo(latitude, longitude)));
-
-    _cache[cacheKey] = mosques;
-    return mosques;
+    throw lastError ??
+        const MosqueServiceException('All Overpass endpoints failed');
   }
 
   void clearCache() => _cache.clear();
