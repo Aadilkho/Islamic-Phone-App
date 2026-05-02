@@ -1,12 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 98" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
   <!-- Outer rounded square -->
   <rect x="6" y="6" width="68" height="68" rx="14"/>
   <g transform="translate(40,40)">
-    <!-- 8-point khatam star (R=22 outer, r=9 inner) -->
-    <path d="M0,-22 L3.4,-8.3 L15.6,-15.6 L8.3,-3.4 L22,0 L8.3,3.4 L15.6,15.6 L3.4,8.3 L0,22 L-3.4,8.3 L-15.6,15.6 L-8.3,3.4 L-22,0 L-8.3,-3.4 L-15.6,-15.6 L-3.4,-8.3 Z"/>
+    <!-- 8-point khatam star (R=25 outer, r=10 inner) -->
+    <path d="M0,-25 L3.9,-9.6 L17.7,-17.7 L9.6,-3.9 L25,0 L9.6,3.9 L17.7,17.7 L3.9,9.6 L0,25 L-3.9,9.6 L-17.7,17.7 L-9.6,3.9 L-25,0 L-9.6,-3.9 L-17.7,-17.7 L-3.9,-9.6 Z"/>
     <!-- Inner diamond -->
-    <path d="M0,-10 L10,0 L0,10 L-10,0 Z" opacity="0.5"/>
+    <path d="M0,-11 L11,0 L0,11 L-11,0 Z" opacity="0.5"/>
     <!-- Centre dot -->
     <circle cx="0" cy="0" r="2.5" fill="currentColor" stroke="none"/>
   </g>
+  <!-- Wordmark -->
+  <text x="40" y="92" text-anchor="middle"
+        font-family="Fraunces, Georgia, serif"
+        font-size="13" fill="currentColor" stroke="none"
+        letter-spacing="-0.2">Sakīna</text>
 </svg>
