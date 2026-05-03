@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'mosque.dart';
@@ -19,9 +20,9 @@ class MosqueService {
     'https://overpass.openstreetmap.ru/api/interpreter',
   ];
 
-  /// Per-request timeout. All endpoints are tried in parallel so the
-  /// effective wall-clock wait is at most this duration.
-  static const Duration _timeout = Duration(seconds: 8);
+  /// Per-request timeout per mirror. All endpoints are tried in parallel so
+  /// the effective wall-clock wait is at most this duration.
+  static const Duration _timeout = Duration(seconds: 15);
 
   final http.Client _client;
   final Map<String, List<Mosque>> _cache = <String, List<Mosque>>{};
@@ -39,12 +40,18 @@ class MosqueService {
 
     final String query = _buildQuery(latitude, longitude, radiusMeters);
 
+    debugPrint(
+      '[MosqueService] Querying ${_endpoints.length} mirrors '
+      'for ($latitude, $longitude) radius=${radiusMeters}m …',
+    );
+
     final List<Mosque> mosques = await _firstSuccessful(
       _endpoints.map(
         (String ep) => _postQuery(ep, query, latitude, longitude),
       ),
     );
 
+    debugPrint('[MosqueService] Got ${mosques.length} mosques.');
     _cache[cacheKey] = mosques;
     return mosques;
   }
@@ -61,30 +68,42 @@ class MosqueService {
     double latitude,
     double longitude,
   ) async {
-    final http.Response response = await _client
-        .post(Uri.parse(endpoint), body: <String, String>{'data': query})
-        .timeout(_timeout);
+    debugPrint('[MosqueService] → POST $endpoint');
+    try {
+      final http.Response response = await _client
+          .post(Uri.parse(endpoint), body: <String, String>{'data': query})
+          .timeout(_timeout);
 
-    if (response.statusCode != 200) {
-      throw MosqueServiceException('Overpass returned ${response.statusCode}');
+      if (response.statusCode != 200) {
+        throw MosqueServiceException(
+          '$endpoint: HTTP ${response.statusCode}',
+        );
+      }
+
+      debugPrint('[MosqueService] ✓ $endpoint (${response.statusCode})');
+
+      final Map<String, dynamic> json =
+          jsonDecode(response.body) as Map<String, dynamic>;
+      final List<dynamic> elements =
+          (json['elements'] as List<dynamic>?) ?? <dynamic>[];
+
+      return elements
+          .map((dynamic e) => _parseElement(e as Map<String, dynamic>))
+          .whereType<Mosque>()
+          .toList()
+        ..sort((Mosque a, Mosque b) => a
+            .distanceTo(latitude, longitude)
+            .compareTo(b.distanceTo(latitude, longitude)));
+    } catch (e) {
+      debugPrint('[MosqueService] ✗ $endpoint — $e');
+      // Re-throw with the endpoint URL so the caller can show per-mirror detail.
+      throw MosqueServiceException('$endpoint: $e');
     }
-
-    final Map<String, dynamic> json =
-        jsonDecode(response.body) as Map<String, dynamic>;
-    final List<dynamic> elements =
-        (json['elements'] as List<dynamic>?) ?? <dynamic>[];
-
-    return elements
-        .map((dynamic e) => _parseElement(e as Map<String, dynamic>))
-        .whereType<Mosque>()
-        .toList()
-      ..sort((Mosque a, Mosque b) => a
-          .distanceTo(latitude, longitude)
-          .compareTo(b.distanceTo(latitude, longitude)));
   }
 
   /// Returns the first future in [source] that completes successfully.
-  /// All futures run concurrently. Throws if every one fails.
+  /// All futures run concurrently. Throws a [MosqueServiceException] whose
+  /// message lists every per-mirror failure if every one fails.
   static Future<T> _firstSuccessful<T>(Iterable<Future<T>> source) {
     final List<Future<T>> futures = source.toList();
     if (futures.isEmpty) {
@@ -94,8 +113,7 @@ class MosqueService {
 
     final Completer<T> completer = Completer<T>();
     int failCount = 0;
-    Object lastError =
-        const MosqueServiceException('All Overpass mirrors failed');
+    final List<String> errors = <String>[];
 
     for (final Future<T> future in futures) {
       future.then(
@@ -103,9 +121,13 @@ class MosqueService {
           if (!completer.isCompleted) completer.complete(value);
         },
         onError: (Object e) {
-          lastError = e;
+          errors.add(e.toString());
           if (++failCount == futures.length && !completer.isCompleted) {
-            completer.completeError(lastError);
+            completer.completeError(
+              MosqueServiceException(
+                'All mirrors failed:\n${errors.join('\n')}',
+              ),
+            );
           }
         },
       );
@@ -115,7 +137,7 @@ class MosqueService {
   }
 
   static String _buildQuery(double lat, double lng, int radius) => '''
-[out:json][timeout:6];
+[out:json][timeout:12];
 (
   node["amenity"="place_of_worship"]["religion"="muslim"](around:$radius,$lat,$lng);
   way["amenity"="place_of_worship"]["religion"="muslim"](around:$radius,$lat,$lng);
@@ -179,5 +201,5 @@ class MosqueServiceException implements Exception {
   const MosqueServiceException(this.message);
   final String message;
   @override
-  String toString() => 'MosqueServiceException: $message';
+  String toString() => message;
 }
