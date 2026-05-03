@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/nearby_mosques/mosque.dart';
+import '../features/nearby_mosques/mosque_service.dart';
 import '../features/prayer_times/prayer_times_service.dart';
 import '../services/location_service.dart';
 import '../services/onboarding_state.dart';
@@ -456,12 +458,12 @@ class _NotificationsBlockState extends State<_NotificationsBlock> {
             onChanged: _onQuranToggle,
           ),
           Divider(height: 1, color: s.divider),
-          // ── Prayer check-in ─────────────────────────────────────────────
+          // ── Dhikr reminders ─────────────────────────────────────────────
           SwitchListTile(
             dense: true,
-            title: const Text('Prayer check-in'),
+            title: const Text('Dhikr reminders'),
             subtitle: Text(
-              'Asks if you prayed 15 min after each prayer time',
+              'Post-prayer dhikr & check-in prompts 15 min after each salah',
               style: TextStyle(fontSize: 12, color: s.fg3),
             ),
             value: widget.service.isPrayerConfirmEnabled(),
@@ -792,25 +794,27 @@ class _MosqueRow extends StatefulWidget {
 }
 
 class _MosqueRowState extends State<_MosqueRow> {
-  bool _busy = false;
   String? _error;
 
-  Future<void> _capture() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final UserLocation fresh = await widget.location.refresh();
-      await widget.onboarding.setHomeMosque(
-        fresh.latitude,
-        fresh.longitude,
-      );
-    } on LocationUnavailable catch (e) {
-      if (!mounted) return;
-      setState(() => _error = e.reason);
-    } finally {
-      if (mounted) setState(() => _busy = false);
+  Future<void> _findMosque() async {
+    setState(() => _error = null);
+    final UserLocation? loc = await widget.location.cached();
+    if (!mounted) return;
+    if (loc == null) {
+      setState(() => _error = 'no_location');
+      return;
+    }
+    final Mosque? picked = await showModalBottomSheet<Mosque>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      builder: (_) => _MosquePickerSheet(
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+      ),
+    );
+    if (picked != null && mounted) {
+      await widget.onboarding.setHomeMosque(picked.lat, picked.lng);
     }
   }
 
@@ -823,98 +827,408 @@ class _MosqueRowState extends State<_MosqueRow> {
     final SakinaTokens s = context.sakina;
     final ({double lat, double lng})? pin = widget.onboarding.homeMosque;
     return _Card(
-      child: Padding(
-        padding: const EdgeInsets.all(RawTokens.sp4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // ── Auto-detect toggle ──────────────────────────────────────
+          SwitchListTile(
+            dense: true,
+            title: Text(
+              'Auto-detect mosque visits',
+              style: TextStyle(
+                fontFamily: RawTokens.fontUi,
+                fontSize: RawTokens.fs14,
+                color: s.fg1,
+              ),
+            ),
+            subtitle: Text(
+              'Detects arrival at your mosque during prayer time',
+              style: TextStyle(fontSize: 12, color: s.fg3),
+            ),
+            value: widget.onboarding.mosqueAutoDetectEnabled,
+            onChanged: (bool v) => widget.onboarding.setMosqueAutoDetect(v),
+          ),
+          Divider(height: 1, color: s.divider),
+          // ── Current pin ─────────────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              RawTokens.sp4,
+              RawTokens.sp3,
+              RawTokens.sp4,
+              RawTokens.sp3,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Icon(Icons.place_outlined, color: s.fg2, size: 18),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    pin == null
-                        ? 'No mosque pinned yet.'
-                        : 'Pinned: '
-                            '${pin.lat.toStringAsFixed(4)}°N, '
-                            '${pin.lng.toStringAsFixed(4)}°E',
+                Row(
+                  children: <Widget>[
+                    Icon(Icons.place_outlined, color: s.fg2, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        pin == null
+                            ? 'No mosque pinned yet.'
+                            : 'Pinned: '
+                                '${pin.lat.toStringAsFixed(4)}°N, '
+                                '${pin.lng.toStringAsFixed(4)}°E',
+                        style: TextStyle(
+                          fontFamily: RawTokens.fontUi,
+                          fontSize: RawTokens.fs14,
+                          color: s.fg1,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (_error != null) ...<Widget>[
+                  const SizedBox(height: 6),
+                  Text(
+                    _error == 'no_location'
+                        ? 'Location not available — go to Location and update it first.'
+                        : "Couldn't load nearby mosques.",
+                    style: TextStyle(
+                      fontFamily: RawTokens.fontUi,
+                      fontSize: 12,
+                      color: s.warning,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: RawTokens.sp3),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        icon: const Icon(Icons.mosque_outlined, size: 16),
+                        label: Text(
+                          pin == null
+                              ? 'Find nearby mosque'
+                              : 'Change mosque',
+                        ),
+                        onPressed: _findMosque,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: s.accent,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(RawTokens.radiusSm),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (pin != null) ...<Widget>[
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: _clear,
+                        child: const Text('Clear'),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Mosque picker bottom sheet (shared with Settings) ─────────────────
+
+class _MosquePickerSheet extends StatefulWidget {
+  const _MosquePickerSheet({
+    required this.latitude,
+    required this.longitude,
+  });
+
+  final double latitude;
+  final double longitude;
+
+  @override
+  State<_MosquePickerSheet> createState() => _MosquePickerSheetState();
+}
+
+class _MosquePickerSheetState extends State<_MosquePickerSheet> {
+  final MosqueService _svc = MosqueService();
+  final TextEditingController _search = TextEditingController();
+
+  List<Mosque> _all = <Mosque>[];
+  List<Mosque> _displayed = <Mosque>[];
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _search.addListener(_filter);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _svc.dispose();
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final List<Mosque> mosques = await _svc.fetchNearby(
+        latitude: widget.latitude,
+        longitude: widget.longitude,
+        radiusMeters: 5000,
+      );
+      if (!mounted) return;
+      setState(() {
+        _all = mosques;
+        _displayed = mosques.take(5).toList();
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
+    }
+  }
+
+  void _filter() {
+    final String q = _search.text.toLowerCase().trim();
+    setState(() {
+      _displayed = q.isEmpty
+          ? _all.take(5).toList()
+          : _all
+              .where(
+                (Mosque m) =>
+                    m.name.toLowerCase().contains(q) ||
+                    (m.address?.toLowerCase().contains(q) ?? false),
+              )
+              .toList();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final SakinaTokens s = context.sakina;
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.75,
+      minChildSize: 0.4,
+      maxChildSize: 0.95,
+      builder: (BuildContext context, ScrollController scroll) {
+        return Column(
+          children: <Widget>[
+            // Sheet handle
+            Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.symmetric(vertical: 12),
+              decoration: BoxDecoration(
+                color: s.divider,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                RawTokens.sp5,
+                0,
+                RawTokens.sp5,
+                RawTokens.sp3,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Choose your mosque',
+                    style: TextStyle(
+                      fontFamily: RawTokens.fontDisplay,
+                      fontSize: RawTokens.fs22,
+                      color: s.fg1,
+                      letterSpacing: -0.015 * RawTokens.fs22,
+                    ),
+                  ),
+                  const SizedBox(height: RawTokens.sp3),
+                  TextField(
+                    controller: _search,
+                    decoration: InputDecoration(
+                      hintText: 'Search by name…',
+                      hintStyle: TextStyle(
+                        fontFamily: RawTokens.fontUi,
+                        fontSize: RawTokens.fs14,
+                        color: s.fg3,
+                      ),
+                      prefixIcon: Icon(Icons.search, size: 18, color: s.fg3),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      isDense: true,
+                      filled: true,
+                      fillColor: s.bgRaised,
+                      border: OutlineInputBorder(
+                        borderRadius:
+                            BorderRadius.circular(RawTokens.radiusMd),
+                        borderSide: BorderSide(color: s.divider),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius:
+                            BorderRadius.circular(RawTokens.radiusMd),
+                        borderSide: BorderSide(color: s.divider),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius:
+                            BorderRadius.circular(RawTokens.radiusMd),
+                        borderSide: BorderSide(color: s.accent),
+                      ),
+                    ),
                     style: TextStyle(
                       fontFamily: RawTokens.fontUi,
                       fontSize: RawTokens.fs14,
                       color: s.fg1,
                     ),
                   ),
-                ),
-              ],
-            ),
-            if (_error != null) ...<Widget>[
-              const SizedBox(height: 8),
-              Text(
-                _errorText(_error!),
-                style: TextStyle(
-                  fontFamily: RawTokens.fontUi,
-                  fontSize: 12,
-                  color: s.warning,
-                ),
+                ],
               ),
-            ],
-            const SizedBox(height: RawTokens.sp3),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: ElevatedButton.icon(
-                    icon: _busy
-                        ? SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: s.fg1,
+            ),
+            Expanded(
+              child: _loading
+                  ? Center(
+                      child: CircularProgressIndicator(
+                        color: s.accent,
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : _error != null
+                      ? Padding(
+                          padding: const EdgeInsets.all(RawTokens.sp5),
+                          child: Column(
+                            children: <Widget>[
+                              Text(
+                                "Couldn't load nearby mosques.",
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: RawTokens.fontUi,
+                                  fontSize: 13,
+                                  color: s.warning,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _error!,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: RawTokens.fontUi,
+                                  fontSize: 10,
+                                  color: s.fg3,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _load,
+                                child: const Text('Try again'),
+                              ),
+                            ],
+                          ),
+                        )
+                      : _displayed.isEmpty
+                          ? Padding(
+                              padding:
+                                  const EdgeInsets.all(RawTokens.sp5),
+                              child: Text(
+                                'No mosques found nearby.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: RawTokens.fontUi,
+                                  fontSize: 13,
+                                  color: s.fg3,
+                                ),
+                              ),
+                            )
+                          : ListView.separated(
+                              controller: scroll,
+                              padding: const EdgeInsets.fromLTRB(
+                                RawTokens.sp5,
+                                0,
+                                RawTokens.sp5,
+                                RawTokens.sp6,
+                              ),
+                              itemCount: _displayed.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 8),
+                              itemBuilder: (BuildContext context, int i) {
+                                final Mosque m = _displayed[i];
+                                return _MosqueTile(
+                                  mosque: m,
+                                  onTap: () =>
+                                      Navigator.of(context).pop(m),
+                                );
+                              },
                             ),
-                          )
-                        : const Icon(Icons.my_location, size: 16),
-                    label: Text(
-                      _busy
-                          ? 'Capturing…'
-                          : (pin == null
-                              ? 'Save current location'
-                              : 'Update pin'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _MosqueTile extends StatelessWidget {
+  const _MosqueTile({required this.mosque, required this.onTap});
+  final Mosque mosque;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final SakinaTokens s = context.sakina;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: RawTokens.sp3,
+          vertical: RawTokens.sp2,
+        ),
+        decoration: BoxDecoration(
+          color: s.bgRaised,
+          borderRadius: BorderRadius.circular(RawTokens.radiusMd),
+          border: Border.all(color: s.divider),
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(Icons.mosque_outlined, size: 18, color: s.fg3),
+            const SizedBox(width: RawTokens.sp3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    mosque.name,
+                    style: TextStyle(
+                      fontFamily: RawTokens.fontUi,
+                      fontSize: RawTokens.fs14,
+                      color: s.fg1,
                     ),
-                    onPressed: _busy ? null : _capture,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: s.accent,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          RawTokens.radiusSm,
-                        ),
+                  ),
+                  if (mosque.address != null)
+                    Text(
+                      mosque.address!,
+                      style: TextStyle(
+                        fontFamily: RawTokens.fontUi,
+                        fontSize: 11,
+                        color: s.fg3,
                       ),
                     ),
-                  ),
-                ),
-                if (pin != null) ...<Widget>[
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: _clear,
-                    child: const Text('Clear'),
-                  ),
                 ],
-              ],
+              ),
             ),
+            Icon(Icons.chevron_right, size: 18, color: s.fg3),
           ],
         ),
       ),
     );
-  }
-
-  static String _errorText(String reason) {
-    return switch (reason) {
-      'service_disabled' =>
-        'Location services are off.',
-      'permission_denied' => 'Permission denied.',
-      'permission_denied_forever' => 'Location is permanently blocked.',
-      _ => "Couldn't get a location fix.",
-    };
   }
 }
