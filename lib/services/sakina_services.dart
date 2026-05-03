@@ -8,6 +8,7 @@ import 'location_service.dart';
 import 'notification_service.dart';
 import 'onboarding_state.dart';
 import 'prayer_settings_controller.dart';
+import 'quran_audio_service.dart';
 
 /// Tiny service locator, surfaced via [InheritedWidget] so any descendant
 /// can grab `SakinaServices.of(context).db` without a 3rd-party DI library.
@@ -24,6 +25,7 @@ class SakinaServices {
     required this.quran,
     required this.notifications,
     required this.onboarding,
+    required this.audio,
   });
 
   final SakinaDatabase db;
@@ -34,6 +36,7 @@ class SakinaServices {
   final QuranRepository quran;
   final NotificationService notifications;
   final OnboardingState onboarding;
+  final QuranAudioService audio;
 
   /// Async factory — opens the DB connection and constructs service
   /// singletons. Call once from `main()` before `runApp`.
@@ -54,6 +57,7 @@ class SakinaServices {
       quran: quran,
       notifications: notifications,
       onboarding: onboarding,
+      audio: QuranAudioService(),
     );
   }
 
@@ -65,6 +69,7 @@ class SakinaServices {
     quran.dispose();
     notifications.dispose();
     onboarding.dispose();
+    audio.dispose();
   }
 
   /// Retrieve the service bundle from the widget tree. Throws if no

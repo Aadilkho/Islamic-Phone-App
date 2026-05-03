@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../features/quran/quran_repository.dart';
+import '../services/quran_audio_service.dart';
 import '../services/sakina_services.dart';
 import '../theme/sakina_tokens.dart';
 import '../theme/tokens.dart';
@@ -515,13 +516,15 @@ class _AyahList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final SakinaTokens s = context.sakina;
-    final QuranRepository repo = SakinaServices.of(context).quran;
+    final SakinaServices services = SakinaServices.of(context);
+    final QuranRepository repo = services.quran;
+    final QuranAudioService audio = services.audio;
     // Render bismillah header for every surah except 1 (already begins
     // with it) and 9 (At-Tawbah does not).
     final bool showBismillah = surah.id != 1 && surah.id != 9;
 
     return AnimatedBuilder(
-      animation: repo,
+      animation: Listenable.merge(<Listenable>[repo, audio]),
       builder: (BuildContext context, _) {
         return ListView.builder(
           controller: scrollController,
@@ -558,10 +561,15 @@ class _AyahList extends StatelessWidget {
               surahId: surah.id,
               showTranslation: showTranslation,
               isBookmarked: repo.isBookmarked(surah.id, a.id),
+              isPlaying: audio.isPlayingAyah(surah.id, a.id),
+              isAudioActive: audio.isThisAyahActive(surah.id, a.id),
+              isAudioLoading:
+                  audio.isLoading && audio.isThisAyahActive(surah.id, a.id),
               onTap: () {
                 repo.setLastRead(surah.id, a.id);
               },
               onToggleBookmark: () => repo.toggleBookmark(surah.id, a.id),
+              onPlayPause: () => audio.toggleAyah(surah.id, a.id),
             );
           },
         );
@@ -576,16 +584,24 @@ class _AyahBlock extends StatelessWidget {
     required this.surahId,
     required this.showTranslation,
     required this.isBookmarked,
+    required this.isPlaying,
+    required this.isAudioActive,
+    required this.isAudioLoading,
     required this.onTap,
     required this.onToggleBookmark,
+    required this.onPlayPause,
   });
 
   final Ayah ayah;
   final int surahId;
   final bool showTranslation;
   final bool isBookmarked;
+  final bool isPlaying;
+  final bool isAudioActive;
+  final bool isAudioLoading;
   final VoidCallback onTap;
   final VoidCallback onToggleBookmark;
+  final VoidCallback onPlayPause;
 
   @override
   Widget build(BuildContext context) {
@@ -623,6 +639,36 @@ class _AyahBlock extends StatelessWidget {
                   ),
                   const SizedBox(width: RawTokens.sp2),
                   Expanded(child: Container(height: 1, color: s.divider)),
+                  if (isAudioLoading)
+                    SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: Center(
+                        child: SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: s.accent,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    IconButton(
+                      icon: Icon(
+                        isPlaying
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        color: isAudioActive ? s.accent : s.fg3,
+                        size: 18,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 28, minHeight: 28),
+                      onPressed: onPlayPause,
+                    ),
                   IconButton(
                     icon: Icon(
                       isBookmarked
