@@ -53,6 +53,15 @@ jobs:
         continue-on-error: true
         run: dart run build_runner build --delete-conflicting-outputs 2>&1 | tee codegen.log
 
+      - name: Check generated files
+        if: always()
+        run: |
+          if [ -f lib/data/database.g.dart ]; then
+            echo "✓ database.g.dart generated ($(wc -l < lib/data/database.g.dart) lines)"
+          else
+            echo "✗ database.g.dart NOT generated — codegen failed"
+          fi
+
       - name: Flutter analyze (non-fatal)
         continue-on-error: true
         run: flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee analyze.log
@@ -83,28 +92,42 @@ jobs:
             else
               echo 'APK was NOT produced.'
               echo ''
-              echo '### Last 120 lines of build.log'
-              echo ''
+
+              echo '### Generated files'
               echo '```'
-              tail -n 120 build.log 2>&1 || echo '(build.log missing)'
-              echo '```'
-              echo ''
-              echo '### Last 60 lines of codegen.log'
-              echo ''
-              echo '```'
-              tail -n 60 codegen.log 2>&1 || echo '(codegen.log missing)'
+              if [ -f lib/data/database.g.dart ]; then
+                echo "database.g.dart: present ($(wc -l < lib/data/database.g.dart) lines)"
+              else
+                echo "database.g.dart: MISSING"
+              fi
               echo '```'
               echo ''
+
+              echo '### Last 200 lines of build.log'
+              echo ''
+              echo '```'
+              tail -n 200 build.log 2>&1 || echo '(build.log missing — flutter build apk may not have run)'
+              echo '```'
+              echo ''
+
+              echo '### Last 80 lines of codegen.log'
+              echo ''
+              echo '```'
+              tail -n 80 codegen.log 2>&1 || echo '(codegen.log missing)'
+              echo '```'
+              echo ''
+
+              echo '### analyze.log (last 60 lines)'
+              echo ''
+              echo '```'
+              tail -n 60 analyze.log 2>&1 || echo '(analyze.log missing)'
+              echo '```'
+              echo ''
+
               echo '### Last 60 lines of pub-get.log'
               echo ''
               echo '```'
               tail -n 60 pub-get.log 2>&1 || echo '(pub-get.log missing)'
-              echo '```'
-              echo ''
-              echo '### Last 40 lines of analyze.log'
-              echo ''
-              echo '```'
-              tail -n 40 analyze.log 2>&1 || echo '(analyze.log missing)'
               echo '```'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
