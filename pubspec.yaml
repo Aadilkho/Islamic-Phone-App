@@ -35,7 +35,7 @@ dependencies:
   adhan_dart: ^1.2.0                 # prayer time calculations
 
   # ── Audio ──────────────────────────────────────────────────
-  just_audio: ^0.9.38           # Quran recitation + azan
+  just_audio: '>=0.9.38 <0.9.42' # Pin below 0.9.42 which requires AGP 8.5+ (CI uses AGP 8.3)
   audio_session: ^0.1.19
 
   # ── Notifications ──────────────────────────────────────────
