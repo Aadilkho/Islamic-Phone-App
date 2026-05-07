@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
@@ -90,7 +88,7 @@ class QuranAudioService extends ChangeNotifier {
 
   Future<void> _init() async {
     final AudioSession session = await AudioSession.instance;
-    await session.configure(const AudioSessionConfiguration.music());
+    await session.configure(AudioSessionConfiguration.music());
     _player.playerStateStream.listen((PlayerState state) {
       if (state.processingState == ProcessingState.completed) {
         _activeSurahId = null;

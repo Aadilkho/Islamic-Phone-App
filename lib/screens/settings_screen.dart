@@ -961,7 +961,7 @@ class _MosquePickerSheetState extends State<_MosquePickerSheet> {
   void initState() {
     super.initState();
     _search.addListener(_filter);
-    _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   @override
