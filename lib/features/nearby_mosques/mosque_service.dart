@@ -71,7 +71,13 @@ class MosqueService {
     debugPrint('[MosqueService] → POST $endpoint');
     try {
       final http.Response response = await _client
-          .post(Uri.parse(endpoint), body: <String, String>{'data': query})
+          .post(
+            Uri.parse(endpoint),
+            headers: <String, String>{
+              'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: 'data=${Uri.encodeComponent(query)}',
+          )
           .timeout(_timeout);
 
       if (response.statusCode != 200) {
@@ -94,9 +100,10 @@ class MosqueService {
         ..sort((Mosque a, Mosque b) => a
             .distanceTo(latitude, longitude)
             .compareTo(b.distanceTo(latitude, longitude)));
+    } on MosqueServiceException {
+      rethrow;
     } catch (e) {
       debugPrint('[MosqueService] ✗ $endpoint — $e');
-      // Re-throw with the endpoint URL so the caller can show per-mirror detail.
       throw MosqueServiceException('$endpoint: $e');
     }
   }
