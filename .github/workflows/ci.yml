@@ -50,6 +50,7 @@ jobs:
         run: flutter pub get -v 2>&1 | tee pub-get.log
 
       - name: Drift code generation
+        continue-on-error: true
         run: dart run build_runner build --delete-conflicting-outputs 2>&1 | tee codegen.log
 
       - name: Flutter analyze (non-fatal)
@@ -86,6 +87,12 @@ jobs:
               echo ''
               echo '```'
               tail -n 120 build.log 2>&1 || echo '(build.log missing)'
+              echo '```'
+              echo ''
+              echo '### Last 60 lines of codegen.log'
+              echo ''
+              echo '```'
+              tail -n 60 codegen.log 2>&1 || echo '(codegen.log missing)'
               echo '```'
               echo ''
               echo '### Last 60 lines of pub-get.log'
