@@ -147,60 +147,62 @@ jobs:
 
       - name: Post failure logs as PR comment
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: |
-          if [ -f build/app/outputs/flutter-apk/app-debug.apk ]; then exit 0; fi
-
-          # Find open PR for this branch (works for push and pull_request events)
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            PR_NUM=$(python3 -c "import json; d=json.load(open('$GITHUB_EVENT_PATH')); print(d['pull_request']['number'])")
-          else
-            BRANCH="${GITHUB_REF#refs/heads/}"
-            OWNER="${REPO%%/*}"
-            PR_NUM=$(curl -sf \
-              -H "Authorization: token $GH_TOKEN" \
-              -H "Accept: application/vnd.github+json" \
-              "https://api.github.com/repos/$REPO/pulls?head=${OWNER}:${BRANCH}&state=open&per_page=1" \
-              | python3 -c "import sys,json; d=json.load(sys.stdin); print(d[0]['number'] if d else '')" 2>/dev/null || true)
-          fi
-
-          [ -z "$PR_NUM" ] && { echo "No open PR found for this branch — skipping comment."; exit 0; }
-          echo "Posting failure logs to PR #$PR_NUM"
-
-          BODY=$(python3 << 'PYEOF'
-import json, os
-
-def read_log(path, n, from_end):
-    if not os.path.exists(path):
-        return f"({path} missing)"
-    with open(path) as f:
-        lines = f.readlines()
-    chunk = lines[-n:] if from_end else lines[:n]
-    return "".join(chunk)
-
-body = "## :x: CI build failure\n\n"
-body += "**compile-check.log** (dart compile kernel)\n```\n"
-body += read_log("compile-check.log", 200, False) + "\n```\n\n"
-body += "**analyze.log** (first 80 lines)\n```\n"
-body += read_log("analyze.log", 80, False) + "\n```\n\n"
-body += "**codegen.log** (last 80 lines)\n```\n"
-body += read_log("codegen.log", 80, True) + "\n```\n\n"
-body += "**build.log** (last 150 lines)\n```\n"
-body += read_log("build.log", 150, True) + "\n```\n"
-
-print(json.dumps(body[:65000]))
-PYEOF
-          )
-
-          curl -sf -X POST \
-            -H "Authorization: token $GH_TOKEN" \
-            -H "Content-Type: application/json" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$REPO/issues/$PR_NUM/comments" \
-            -d "{\"body\": $BODY}" \
-            && echo "Comment posted." || echo "curl failed — check token permissions."
+        uses: actions/github-script@v7
+        with:
+          script: |
+            if (require('fs').existsSync('build/app/outputs/flutter-apk/app-debug.apk')) return;
+            const fs = require('fs');
+            const branch = context.ref.replace('refs/heads/', '');
+            let prNumber;
+            if (context.eventName === 'pull_request') {
+              prNumber = context.issue.number;
+            } else {
+              try {
+                const prs = await github.rest.pulls.list({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  head: `${context.repo.owner}:${branch}`,
+                  state: 'open',
+                });
+                if (prs.data.length === 0) { console.log('No open PR for branch:', branch); return; }
+                prNumber = prs.data[0].number;
+                console.log('Found PR #' + prNumber);
+              } catch (e) {
+                console.log('Error finding PR:', e.message);
+                return;
+              }
+            }
+            const read = (f, lines, fromEnd) => {
+              if (!fs.existsSync(f)) return `(${f} missing)`;
+              const all = fs.readFileSync(f, 'utf8').split('\n');
+              return (fromEnd ? all.slice(-lines) : all.slice(0, lines)).join('\n');
+            };
+            const body = [
+              '## :x: CI build failure — logs',
+              '',
+              '**compile-check.log** (dart compile kernel)',
+              '```', read('compile-check.log', 200, false), '```',
+              '',
+              '**analyze.log** (first 80 lines)',
+              '```', read('analyze.log', 80, false), '```',
+              '',
+              '**codegen.log** (last 80 lines)',
+              '```', read('codegen.log', 80, true), '```',
+              '',
+              '**build.log** (last 150 lines)',
+              '```', read('build.log', 150, true), '```',
+            ].join('\n');
+            try {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: prNumber,
+                body: body.slice(0, 65000),
+              });
+              console.log('Comment posted to PR #' + prNumber);
+            } catch (e) {
+              console.log('Error posting comment:', e.message);
+            }
 
       - name: Fail job if APK missing
         if: always()
