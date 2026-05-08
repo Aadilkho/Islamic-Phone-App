@@ -115,14 +115,22 @@ jobs:
       - name: Capture Gradle diagnostics
         if: always()
         run: |
-          echo "=== android/app/build.gradle (post-flutter-upgrade) ==="
-          cat android/app/build.gradle || true
-          echo ""
-          echo "=== Gradle daemon logs (last 80 lines each) ==="
-          find ~/.gradle/daemon -name "*.log" 2>/dev/null | head -3 | while read f; do
-            echo "--- $f ---"
-            tail -n 80 "$f"
-          done || echo "(no Gradle daemon logs found)"
+          {
+            echo "=== Disk space ==="
+            df -h . || true
+            echo ""
+            echo "=== android/build.gradle (post-flutter-upgrade root) ==="
+            cat android/build.gradle || true
+            echo ""
+            echo "=== android/app/build.gradle (post-flutter-upgrade) ==="
+            cat android/app/build.gradle || true
+            echo ""
+            echo "=== Gradle daemon logs (last 80 lines each) ==="
+            find ~/.gradle/daemon -name "*.log" 2>/dev/null | head -3 | while read f; do
+              echo "--- $f ---"
+              tail -n 80 "$f"
+            done || echo "(no Gradle daemon logs found)"
+          } | tee gradle-diag.log
 
       - name: Surface build error in summary
         if: always()
@@ -254,8 +262,11 @@ jobs:
               '**build.log** (first 80 lines)',
               '```', read('build.log', 80, false), '```',
               '',
-              '**build.log** (last 150 lines)',
-              '```', read('build.log', 150, true), '```',
+              '**build.log** (last 200 lines)',
+              '```', read('build.log', 200, true), '```',
+              '',
+              '**gradle-diag.log** (disk space + post-upgrade build files + daemon logs)',
+              '```', read('gradle-diag.log', 150, false), '```',
             ].join('\n');
             try {
               await github.rest.issues.createComment({
@@ -289,6 +300,7 @@ jobs:
             analyze.log
             test.log
             build.log
+            gradle-diag.log
             /root/.gradle/daemon/**/*.log
           retention-days: 14
           if-no-files-found: warn
