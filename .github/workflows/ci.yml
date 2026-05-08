@@ -96,7 +96,7 @@ jobs:
       - name: Flutter build apk --debug
         id: build_apk
         continue-on-error: true
-        run: flutter build apk --debug 2>&1 | tee build.log
+        run: flutter build apk --debug --verbose 2>&1 | tee build.log
 
       - name: Surface build error in summary
         if: always()
