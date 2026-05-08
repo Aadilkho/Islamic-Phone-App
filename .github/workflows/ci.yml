@@ -52,6 +52,17 @@ jobs:
       - name: Flutter pub get
         run: flutter pub get -v 2>&1 | tee pub-get.log
 
+      - name: Show resolved key package versions
+        run: |
+          echo "=== Key resolved versions ==="
+          grep -A2 "^\s\+drift:" pubspec.lock || echo "drift: not found"
+          grep -A2 "^\s\+drift_dev:" pubspec.lock || echo "drift_dev: not found"
+          grep -A2 "^\s\+just_audio:" pubspec.lock || echo "just_audio: not found"
+          grep -A2 "^\s\+audio_session:" pubspec.lock || echo "audio_session: not found"
+          grep -A2 "^\s\+flutter_local_notifications:" pubspec.lock || echo "flutter_local_notifications: not found"
+          grep -A2 "^\s\+geolocator:" pubspec.lock || echo "geolocator: not found"
+          grep -A2 "^\s\+sensors_plus:" pubspec.lock || echo "sensors_plus: not found"
+
       - name: Drift code generation
         continue-on-error: true
         run: dart run build_runner build --delete-conflicting-outputs 2>&1 | tee codegen.log
