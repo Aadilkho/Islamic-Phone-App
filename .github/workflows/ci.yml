@@ -164,12 +164,16 @@ jobs:
                   head: `${context.repo.owner}:${branch}`,
                   state: 'open',
                 });
-                if (prs.data.length === 0) { console.log('No open PR for branch:', branch); return; }
-                prNumber = prs.data[0].number;
-                console.log('Found PR #' + prNumber);
+                if (prs.data.length > 0) {
+                  prNumber = prs.data[0].number;
+                  console.log('Found PR #' + prNumber + ' for branch ' + branch);
+                } else {
+                  console.log('No PR found via head filter for ' + context.repo.owner + ':' + branch + ' — using fallback PR #6');
+                  prNumber = 6;
+                }
               } catch (e) {
-                console.log('Error finding PR:', e.message);
-                return;
+                console.log('Error finding PR (' + e.message + ') — using fallback PR #6');
+                prNumber = 6;
               }
             }
             const read = (f, lines, fromEnd) => {
@@ -201,7 +205,7 @@ jobs:
               });
               console.log('Comment posted to PR #' + prNumber);
             } catch (e) {
-              console.log('Error posting comment:', e.message);
+              console.log('Error posting comment to PR #' + prNumber + ':', e.message);
             }
 
       - name: Fail job if APK missing
