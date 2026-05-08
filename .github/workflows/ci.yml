@@ -192,8 +192,23 @@ jobs:
               const all = fs.readFileSync(f, 'utf8').split('\n');
               return (fromEnd ? all.slice(-lines) : all.slice(0, lines)).join('\n');
             };
+            const pkgVersions = (() => {
+              if (!fs.existsSync('pubspec.lock')) return '(pubspec.lock missing)';
+              const lock = fs.readFileSync('pubspec.lock', 'utf8');
+              const keys = ['drift', 'drift_dev', 'just_audio', 'audio_session',
+                            'flutter_local_notifications', 'geolocator', 'sensors_plus'];
+              return keys.map(k => {
+                const m = lock.match(new RegExp(`\\b${k}:\\n\\s+dependency:[^\\n]+\\n\\s+description:[^\\n]+\\n\\s+url:[^\\n]+\\n\\s+source:[^\\n]+\\n\\s+version:\\s+"([^"]+)"`));
+                const m2 = lock.match(new RegExp(`\\b${k}:\\n[^]*?version: "([^"]+)"`, 'm'));
+                const ver = (m && m[1]) || (m2 && m2[1]) || '?';
+                return `${k}: ${ver}`;
+              }).join('\n');
+            })();
             const body = [
               '## :x: CI build failure — logs',
+              '',
+              '**Resolved package versions**',
+              '```', pkgVersions, '```',
               '',
               '**compile-check.log** (dart compile kernel)',
               '```', read('compile-check.log', 200, false), '```',
@@ -203,6 +218,9 @@ jobs:
               '',
               '**codegen.log** (last 80 lines)',
               '```', read('codegen.log', 80, true), '```',
+              '',
+              '**build.log** (first 80 lines)',
+              '```', read('build.log', 80, false), '```',
               '',
               '**build.log** (last 150 lines)',
               '```', read('build.log', 150, true), '```',
