@@ -5,14 +5,14 @@ allprojects {
     }
 }
 
-rootProject.layout.buildDirectory.set(file('../build'))
+rootProject.buildDir = '../build'
 subprojects {
-    layout.buildDirectory.set(rootProject.layout.buildDirectory.dir(project.name))
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
 }
 subprojects {
     project.evaluationDependsOn(':app')
 }
 
 tasks.register("clean", Delete) {
-    delete rootProject.layout.buildDirectory
+    delete rootProject.buildDir
 }

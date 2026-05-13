@@ -95,46 +95,26 @@ jobs:
 
       # Pre-install the SDK platforms Gradle needs so it never has to pause
       # mid-build to download them. The silent build exit always happened right
-      # after "Install Android SDK Platform 33 finished" — AGP calls System.exit()
-      # to trigger a Gradle restart after installing a missing SDK component. That
-      # exit kills the JVM silently. Pre-installing prevents AGP from ever needing
-      # to install Platform 33 at build time.
+      # after "Install Android SDK Platform 33 finished" — avoiding that
+      # download interrupt is the primary fix here.
       - name: Pre-install Android SDK platforms
         run: |
-          echo "=== Installed SDK platforms BEFORE pre-install ==="
-          ls $ANDROID_SDK_ROOT/platforms/ 2>/dev/null || echo "(no platforms dir)"
-          echo ""
-          echo "=== Running sdkmanager ==="
           $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager \
             "platforms;android-33" \
             "platforms;android-34" \
             "platforms;android-35" \
-            "build-tools;35.0.0" 2>&1 || echo "WARNING: sdkmanager exited non-zero (non-fatal)"
-          echo ""
-          echo "=== Installed SDK platforms AFTER pre-install ==="
-          ls $ANDROID_SDK_ROOT/platforms/ 2>/dev/null || echo "(no platforms dir)"
+            "build-tools;35.0.0" || true
         env:
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-
-      - name: Test Gradle configuration
-        run: cd android && ./gradlew help --no-daemon 2>&1 | head -30 || echo "WARNING: Gradle config test failed"
 
       - name: Flutter build apk --debug
         id: build_apk
         continue-on-error: true
         run: |
-          set -o pipefail
           flutter build apk --debug --verbose 2>&1 | tee build.log
-          EXIT1=$?
-          echo "=== First attempt exit: $EXIT1 ==="
-          # AGP calls System.exit() after auto-installing a missing SDK component
-          # (Platform 33) to request a Gradle restart. That silently kills the JVM.
-          # On the second attempt the component is already installed, so the build
-          # proceeds normally.
           if [ ! -f build/app/outputs/flutter-apk/app-debug.apk ]; then
-            echo "=== APK not produced on first attempt — retrying (SDK component may have been auto-installed) ===" | tee -a build.log
+            echo "=== First attempt produced no APK — retrying after AGP SDK auto-install ===" | tee -a build.log
             flutter build apk --debug --verbose 2>&1 | tee -a build.log
-            echo "=== Second attempt exit: $? ===" | tee -a build.log
           fi
 
       - name: Capture Gradle diagnostics
@@ -149,9 +129,6 @@ jobs:
             echo ""
             echo "=== android/app/build.gradle (post-flutter-upgrade) ==="
             cat android/app/build.gradle || true
-            echo ""
-            echo "=== android/settings.gradle (post-flutter-upgrade) ==="
-            cat android/settings.gradle || true
             echo ""
             echo "=== Gradle daemon logs (last 80 lines each) ==="
             find ~/.gradle/daemon -name "*.log" 2>/dev/null | head -3 | while read f; do
