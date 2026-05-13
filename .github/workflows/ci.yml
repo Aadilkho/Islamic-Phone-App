@@ -125,7 +125,17 @@ jobs:
         run: |
           set -o pipefail
           flutter build apk --debug --verbose 2>&1 | tee build.log
-          echo "flutter exit: $?"
+          EXIT1=$?
+          echo "=== First attempt exit: $EXIT1 ==="
+          # AGP calls System.exit() after auto-installing a missing SDK component
+          # (Platform 33) to request a Gradle restart. That silently kills the JVM.
+          # On the second attempt the component is already installed, so the build
+          # proceeds normally.
+          if [ ! -f build/app/outputs/flutter-apk/app-debug.apk ]; then
+            echo "=== APK not produced on first attempt — retrying (SDK component may have been auto-installed) ===" | tee -a build.log
+            flutter build apk --debug --verbose 2>&1 | tee -a build.log
+            echo "=== Second attempt exit: $? ===" | tee -a build.log
+          fi
 
       - name: Capture Gradle diagnostics
         if: always()
