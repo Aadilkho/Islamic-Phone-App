@@ -306,7 +306,6 @@ jobs:
             test.log
             build.log
             gradle-diag.log
-            /root/.gradle/daemon/**/*.log
           retention-days: 14
           if-no-files-found: warn
 
