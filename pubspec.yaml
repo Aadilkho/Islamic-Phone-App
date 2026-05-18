@@ -35,7 +35,7 @@ dependencies:
   adhan_dart: ^1.2.0                 # prayer time calculations
 
   # ── Audio ──────────────────────────────────────────────────
-  just_audio: ^0.9.38           # Quran recitation + azan
+  just_audio: ^0.9.38
   audio_session: ^0.1.19
 
   # ── Notifications ──────────────────────────────────────────

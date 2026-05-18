@@ -17,6 +17,9 @@ jobs:
   build:
     name: Build debug APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
 
@@ -49,8 +52,33 @@ jobs:
       - name: Flutter pub get
         run: flutter pub get -v 2>&1 | tee pub-get.log
 
+      - name: Show resolved key package versions
+        run: |
+          echo "=== Key resolved versions ==="
+          grep -A2 "^\s\+drift:" pubspec.lock || echo "drift: not found"
+          grep -A2 "^\s\+drift_dev:" pubspec.lock || echo "drift_dev: not found"
+          grep -A2 "^\s\+just_audio:" pubspec.lock || echo "just_audio: not found"
+          grep -A2 "^\s\+audio_session:" pubspec.lock || echo "audio_session: not found"
+          grep -A2 "^\s\+flutter_local_notifications:" pubspec.lock || echo "flutter_local_notifications: not found"
+          grep -A2 "^\s\+geolocator:" pubspec.lock || echo "geolocator: not found"
+          grep -A2 "^\s\+sensors_plus:" pubspec.lock || echo "sensors_plus: not found"
+
       - name: Drift code generation
+        continue-on-error: true
         run: dart run build_runner build --delete-conflicting-outputs 2>&1 | tee codegen.log
+
+      - name: Check generated files
+        if: always()
+        run: |
+          if [ -f lib/data/database.g.dart ]; then
+            echo "✓ database.g.dart generated ($(wc -l < lib/data/database.g.dart) lines)"
+          else
+            echo "✗ database.g.dart NOT generated — codegen failed"
+          fi
+
+      - name: Dart compile kernel check
+        continue-on-error: true
+        run: dart compile kernel lib/main.dart -o /tmp/main.dill 2>&1 | tee compile-check.log
 
       - name: Flutter analyze (non-fatal)
         continue-on-error: true
@@ -65,10 +93,49 @@ jobs:
         env:
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
+      # Pre-install the SDK platforms Gradle needs so it never has to pause
+      # mid-build to download them. The silent build exit always happened right
+      # after "Install Android SDK Platform 33 finished" — avoiding that
+      # download interrupt is the primary fix here.
+      - name: Pre-install Android SDK platforms
+        run: |
+          $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager \
+            "platforms;android-33" \
+            "platforms;android-34" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" || true
+        env:
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
       - name: Flutter build apk --debug
         id: build_apk
         continue-on-error: true
-        run: flutter build apk --debug 2>&1 | tee build.log
+        run: |
+          flutter build apk --debug --verbose 2>&1 | tee build.log
+          if [ ! -f build/app/outputs/flutter-apk/app-debug.apk ]; then
+            echo "=== First attempt produced no APK — retrying after AGP SDK auto-install ===" | tee -a build.log
+            flutter build apk --debug --verbose 2>&1 | tee -a build.log
+          fi
+
+      - name: Capture Gradle diagnostics
+        if: always()
+        run: |
+          {
+            echo "=== Disk space ==="
+            df -h . || true
+            echo ""
+            echo "=== android/build.gradle (post-flutter-upgrade root) ==="
+            cat android/build.gradle || true
+            echo ""
+            echo "=== android/app/build.gradle (post-flutter-upgrade) ==="
+            cat android/app/build.gradle || true
+            echo ""
+            echo "=== Gradle daemon logs (last 80 lines each) ==="
+            find ~/.gradle/daemon -name "*.log" 2>/dev/null | head -3 | while read f; do
+              echo "--- $f ---"
+              tail -n 80 "$f"
+            done || echo "(no Gradle daemon logs found)"
+          } | tee gradle-diag.log
 
       - name: Surface build error in summary
         if: always()
@@ -82,25 +149,141 @@ jobs:
             else
               echo 'APK was NOT produced.'
               echo ''
-              echo '### Last 120 lines of build.log'
+
+              echo '### Generated files'
+              echo '```'
+              if [ -f lib/data/database.g.dart ]; then
+                echo "database.g.dart: present ($(wc -l < lib/data/database.g.dart) lines)"
+              else
+                echo "database.g.dart: MISSING"
+              fi
+              echo '```'
+              echo ''
+
+              echo '### Last 200 lines of build.log'
               echo ''
               echo '```'
-              tail -n 120 build.log 2>&1 || echo '(build.log missing)'
+              tail -n 200 build.log 2>&1 || echo '(build.log missing — flutter build apk may not have run)'
               echo '```'
               echo ''
+
+              echo '### Last 80 lines of codegen.log'
+              echo ''
+              echo '```'
+              tail -n 80 codegen.log 2>&1 || echo '(codegen.log missing)'
+              echo '```'
+              echo ''
+
+              echo '### analyze.log (first 80 lines — errors listed here)'
+              echo ''
+              echo '```'
+              head -n 80 analyze.log 2>&1 || echo '(analyze.log missing)'
+              echo '```'
+              echo ''
+              echo '### compile-check.log'
+              echo ''
+              echo '```'
+              cat compile-check.log 2>&1 || echo '(compile-check.log missing)'
+              echo '```'
+              echo ''
+
               echo '### Last 60 lines of pub-get.log'
               echo ''
               echo '```'
               tail -n 60 pub-get.log 2>&1 || echo '(pub-get.log missing)'
               echo '```'
-              echo ''
-              echo '### Last 40 lines of analyze.log'
-              echo ''
-              echo '```'
-              tail -n 40 analyze.log 2>&1 || echo '(analyze.log missing)'
-              echo '```'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Post failure logs as PR comment
+        if: always()
+        continue-on-error: true
+        uses: actions/github-script@v7
+        with:
+          script: |
+            if (require('fs').existsSync('build/app/outputs/flutter-apk/app-debug.apk')) return;
+            const fs = require('fs');
+            const { execSync } = require('child_process');
+            const branch = context.ref.replace('refs/heads/', '');
+            let prNumber;
+            if (context.eventName === 'pull_request') {
+              prNumber = context.issue.number;
+            } else {
+              try {
+                const prs = await github.rest.pulls.list({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  head: `${context.repo.owner}:${branch}`,
+                  state: 'open',
+                });
+                if (prs.data.length > 0) {
+                  prNumber = prs.data[0].number;
+                  console.log('Found PR #' + prNumber + ' for branch ' + branch);
+                } else {
+                  console.log('No PR found via head filter for ' + context.repo.owner + ':' + branch + ' — using fallback PR #6');
+                  prNumber = 6;
+                }
+              } catch (e) {
+                console.log('Error finding PR (' + e.message + ') — using fallback PR #6');
+                prNumber = 6;
+              }
+            }
+            // Use shell head/tail to avoid slurping large log files into JS memory.
+            const read = (f, lines, fromEnd) => {
+              if (!fs.existsSync(f)) return `(${f} missing)`;
+              try {
+                return fromEnd
+                  ? execSync(`tail -n ${lines} -- "${f}"`).toString()
+                  : execSync(`head -n ${lines} -- "${f}"`).toString();
+              } catch(e) { return `(error reading ${f}: ${e.message})`; }
+            };
+            const pkgVersions = (() => {
+              if (!fs.existsSync('pubspec.lock')) return '(pubspec.lock missing)';
+              const lock = fs.readFileSync('pubspec.lock', 'utf8');
+              const keys = ['drift', 'drift_dev', 'just_audio', 'audio_session',
+                            'flutter_local_notifications', 'geolocator', 'sensors_plus'];
+              return keys.map(k => {
+                const m = lock.match(new RegExp(`\\b${k}:\\n\\s+dependency:[^\\n]+\\n\\s+description:[^\\n]+\\n\\s+url:[^\\n]+\\n\\s+source:[^\\n]+\\n\\s+version:\\s+"([^"]+)"`));
+                const m2 = lock.match(new RegExp(`\\b${k}:\\n[^]*?version: "([^"]+)"`, 'm'));
+                const ver = (m && m[1]) || (m2 && m2[1]) || '?';
+                return `${k}: ${ver}`;
+              }).join('\n');
+            })();
+            const body = [
+              '## :x: CI build failure — logs',
+              '',
+              '**Resolved package versions**',
+              '```', pkgVersions, '```',
+              '',
+              '**compile-check.log** (dart compile kernel)',
+              '```', read('compile-check.log', 200, false), '```',
+              '',
+              '**analyze.log** (first 80 lines)',
+              '```', read('analyze.log', 80, false), '```',
+              '',
+              '**codegen.log** (last 80 lines)',
+              '```', read('codegen.log', 80, true), '```',
+              '',
+              '**build.log** (first 80 lines)',
+              '```', read('build.log', 80, false), '```',
+              '',
+              '**build.log** (last 200 lines)',
+              '```', read('build.log', 200, true), '```',
+              '',
+              '**gradle-diag.log** (disk space + post-upgrade build files + daemon logs)',
+              '```', read('gradle-diag.log', 150, false), '```',
+            ].join('\n');
+            try {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: prNumber,
+                body: body.slice(0, 65000),
+              });
+              console.log('Comment posted to PR #' + prNumber);
+            } catch (e) {
+              console.log('Error posting comment to PR #' + prNumber + ':', e.message);
+            }
 
       - name: Fail job if APK missing
         if: always()
@@ -112,22 +295,26 @@ jobs:
 
       - name: Upload logs
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: logs-${{ github.sha }}
           path: |
             pub-get.log
             codegen.log
+            compile-check.log
             analyze.log
             test.log
             build.log
-          retention-days: 14
+            gradle-diag.log
+          retention-days: 3
           if-no-files-found: warn
 
       - name: Upload debug APK
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: sakina-debug-${{ github.sha }}
           path: build/app/outputs/flutter-apk/app-debug.apk
-          retention-days: 30
-          if-no-files-found: error
+          retention-days: 3
+          if-no-files-found: warn

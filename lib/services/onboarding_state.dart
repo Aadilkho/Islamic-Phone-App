@@ -18,12 +18,14 @@ class OnboardingState extends ChangeNotifier {
     required UserSex userSex,
     required ({double lat, double lng})? homeMosque,
     required double mosqueRadiusMeters,
+    required bool mosqueAutoDetect,
   })  : _prefs = prefs,
         _completed = completed,
         _dailyAyatGoal = dailyAyatGoal,
         _userSex = userSex,
         _homeMosque = homeMosque,
-        _mosqueRadiusMeters = mosqueRadiusMeters;
+        _mosqueRadiusMeters = mosqueRadiusMeters,
+        _mosqueAutoDetect = mosqueAutoDetect;
 
   static const String _kCompleted = 'onboarding.completed';
   static const String _kDailyAyatGoal = 'onboarding.daily_ayat_goal';
@@ -31,6 +33,7 @@ class OnboardingState extends ChangeNotifier {
   static const String _kMosqueLat = 'mosque.home_lat';
   static const String _kMosqueLng = 'mosque.home_lng';
   static const String _kMosqueRadius = 'mosque.radius_m';
+  static const String _kMosqueAutoDetect = 'mosque.auto_detect';
 
   static const int defaultDailyAyatGoal = 10;
   static const double defaultMosqueRadiusMeters = 80;
@@ -54,6 +57,7 @@ class OnboardingState extends ChangeNotifier {
           : null,
       mosqueRadiusMeters:
           prefs.getDouble(_kMosqueRadius) ?? defaultMosqueRadiusMeters,
+      mosqueAutoDetect: prefs.getBool(_kMosqueAutoDetect) ?? true,
     );
   }
 
@@ -63,12 +67,14 @@ class OnboardingState extends ChangeNotifier {
   UserSex _userSex;
   ({double lat, double lng})? _homeMosque;
   double _mosqueRadiusMeters;
+  bool _mosqueAutoDetect;
 
   bool get completed => _completed;
   int get dailyAyatGoal => _dailyAyatGoal;
   UserSex get userSex => _userSex;
   ({double lat, double lng})? get homeMosque => _homeMosque;
   double get mosqueRadiusMeters => _mosqueRadiusMeters;
+  bool get mosqueAutoDetectEnabled => _mosqueAutoDetect;
 
   /// True iff the mosque metric should be visible / auto-tracked.
   /// Currently keyed on `userSex == male` per the user's spec.
@@ -99,6 +105,13 @@ class OnboardingState extends ChangeNotifier {
       await _prefs.setDouble(_kMosqueLat, lat);
       await _prefs.setDouble(_kMosqueLng, lng);
     }
+    notifyListeners();
+  }
+
+  Future<void> setMosqueAutoDetect(bool v) async {
+    if (v == _mosqueAutoDetect) return;
+    _mosqueAutoDetect = v;
+    await _prefs.setBool(_kMosqueAutoDetect, v);
     notifyListeners();
   }
 

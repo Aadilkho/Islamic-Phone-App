@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/app_routes.dart';
 import '../features/quran/quran_repository.dart';
+import '../services/quran_audio_service.dart';
 import '../services/sakina_services.dart';
 import '../theme/sakina_tokens.dart';
 import '../theme/tokens.dart';
@@ -26,10 +27,16 @@ class QuranTodayScreen extends StatefulWidget {
 
 class _QuranTodayScreenState extends State<QuranTodayScreen>
     with SingleTickerProviderStateMixin {
-  ({int surahId, int ayahId})? _at;
+  final List<({int surahId, int ayahId})> _positions =
+      <({int surahId, int ayahId})>[];
+  int _posIdx = 0;
   FullSurah? _surah;
   Ayah? _ayah;
   bool _loading = true;
+
+  bool get _canGoBack => _posIdx > 0;
+  bool get _atLivePosition =>
+      _positions.isEmpty || _posIdx == _positions.length - 1;
 
   late final AnimationController _slide = AnimationController(
     vsync: this,
@@ -39,7 +46,7 @@ class _QuranTodayScreenState extends State<QuranTodayScreen>
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _init());
   }
 
   @override
@@ -48,17 +55,26 @@ class _QuranTodayScreenState extends State<QuranTodayScreen>
     super.dispose();
   }
 
-  Future<void> _refresh() async {
+  Future<void> _init() async {
     final QuranRepository repo = SakinaServices.of(context).quran;
     final ({int surahId, int ayahId}) at = repo.currentSessionAyah();
+    _positions
+      ..clear()
+      ..add(at);
+    _posIdx = 0;
+    await _loadAt(at);
+  }
+
+  Future<void> _loadAt(({int surahId, int ayahId}) at) async {
+    setState(() => _loading = true);
+    final QuranRepository repo = SakinaServices.of(context).quran;
     final FullSurah surah = await repo.surah(at.surahId);
-    final Ayah? ayah = surah.verses.firstWhere(
+    final Ayah ayah = surah.verses.firstWhere(
       (Ayah a) => a.id == at.ayahId,
       orElse: () => surah.verses.first,
     );
     if (!mounted) return;
     setState(() {
-      _at = at;
       _surah = surah;
       _ayah = ayah;
       _loading = false;
@@ -68,17 +84,40 @@ class _QuranTodayScreenState extends State<QuranTodayScreen>
       ..forward();
   }
 
+  Future<void> _previous() async {
+    if (!_canGoBack) return;
+    final QuranAudioService audio = SakinaServices.of(context).audio;
+    await audio.stop();
+    setState(() => _posIdx--);
+    await _loadAt(_positions[_posIdx]);
+  }
+
   Future<void> _next() async {
     final SakinaServices services = SakinaServices.of(context);
     HapticFeedback.selectionClick();
+
+    if (!_atLivePosition) {
+      await services.audio.stop();
+      setState(() => _posIdx++);
+      await _loadAt(_positions[_posIdx]);
+      return;
+    }
+
     final bool wasMet = services.quran.goalMetOn(DateTime.now());
     await services.quran.advanceForToday(services.onboarding.dailyAyatGoal);
     final bool isNowMet = services.quran.goalMetOn(DateTime.now());
     if (!wasMet && isNowMet) {
-      // Goal just completed — cancel the remaining reading reminders for today.
       await services.notifications.cancelTodayQuranReminders();
     }
-    await _refresh();
+    await services.audio.stop();
+
+    final ({int surahId, int ayahId}) newAt =
+        services.quran.currentSessionAyah();
+    setState(() {
+      _positions.add(newAt);
+      _posIdx = _positions.length - 1;
+    });
+    await _loadAt(newAt);
   }
 
   @override
@@ -86,13 +125,14 @@ class _QuranTodayScreenState extends State<QuranTodayScreen>
     final SakinaTokens s = context.sakina;
     final SakinaServices services = SakinaServices.of(context);
     final QuranRepository repo = services.quran;
+    final QuranAudioService audio = services.audio;
     final int goal = services.onboarding.dailyAyatGoal;
 
     return Scaffold(
       backgroundColor: s.bg,
       body: SafeArea(
         child: AnimatedBuilder(
-          animation: repo,
+          animation: Listenable.merge(<Listenable>[repo, audio]),
           builder: (BuildContext context, _) {
             final int count = repo.readCountToday();
             final bool met = count >= goal;
@@ -113,7 +153,9 @@ class _QuranTodayScreenState extends State<QuranTodayScreen>
                     ),
                     onPressed: () async {
                       HapticFeedback.lightImpact();
+                      await audio.stop();
                       await repo.resetSession();
+                      await _init();
                     },
                   ),
                 ),
@@ -148,9 +190,16 @@ class _QuranTodayScreenState extends State<QuranTodayScreen>
                           surah: _surah!,
                           ayah: _ayah!,
                           slide: _slide,
+                          audio: audio,
                         ),
                 ),
-                _Footer(met: met, onNext: _next),
+                _Footer(
+                  met: met,
+                  canGoBack: _canGoBack,
+                  atLivePosition: _atLivePosition,
+                  onPrevious: _previous,
+                  onNext: _next,
+                ),
               ],
             );
           },
@@ -165,11 +214,13 @@ class _AyahPanel extends StatelessWidget {
     required this.surah,
     required this.ayah,
     required this.slide,
+    required this.audio,
   });
 
   final FullSurah surah;
   final Ayah ayah;
   final AnimationController slide;
+  final QuranAudioService audio;
 
   @override
   Widget build(BuildContext context) {
@@ -247,6 +298,43 @@ class _AyahPanel extends StatelessWidget {
                 height: 1.6,
               ),
             ),
+            const SizedBox(height: RawTokens.sp5),
+            // Audio play/pause button.
+            AnimatedBuilder(
+              animation: audio,
+              builder: (BuildContext context, _) {
+                final bool active =
+                    audio.isThisAyahActive(surah.id, ayah.id);
+                final bool playing =
+                    audio.isPlayingAyah(surah.id, ayah.id);
+                final bool loading = audio.isLoading && active;
+                return IconButton(
+                  iconSize: 48,
+                  padding: EdgeInsets.zero,
+                  constraints:
+                      const BoxConstraints(minWidth: 56, minHeight: 56),
+                  icon: loading
+                      ? SizedBox(
+                          width: 32,
+                          height: 32,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: s.accent,
+                          ),
+                        )
+                      : Icon(
+                          playing
+                              ? Icons.pause_circle_filled_rounded
+                              : Icons.play_circle_filled_rounded,
+                          color: s.accent,
+                          size: 48,
+                        ),
+                  onPressed: loading
+                      ? null
+                      : () => audio.toggleAyah(surah.id, ayah.id),
+                );
+              },
+            ),
           ],
         ),
       ),
@@ -255,14 +343,29 @@ class _AyahPanel extends StatelessWidget {
 }
 
 class _Footer extends StatelessWidget {
-  const _Footer({required this.met, required this.onNext});
+  const _Footer({
+    required this.met,
+    required this.canGoBack,
+    required this.atLivePosition,
+    required this.onPrevious,
+    required this.onNext,
+  });
 
   final bool met;
+  final bool canGoBack;
+  final bool atLivePosition;
+  final VoidCallback onPrevious;
   final VoidCallback onNext;
 
   @override
   Widget build(BuildContext context) {
     final SakinaTokens s = context.sakina;
+    final String nextLabel = !atLivePosition
+        ? 'Forward'
+        : met
+            ? 'Read another'
+            : 'Next āyah';
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         RawTokens.sp5,
@@ -272,7 +375,7 @@ class _Footer extends StatelessWidget {
       ),
       child: Column(
         children: <Widget>[
-          if (met) ...<Widget>[
+          if (met && atLivePosition) ...<Widget>[
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
@@ -294,37 +397,65 @@ class _Footer extends StatelessWidget {
           GestureDetector(
             onHorizontalDragEnd: (DragEndDetails d) {
               if ((d.primaryVelocity ?? 0) < -200) onNext();
+              if ((d.primaryVelocity ?? 0) > 200 && canGoBack) onPrevious();
             },
-            child: SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: onNext,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: met ? s.bgRaised : s.accent,
-                  foregroundColor: met ? s.fg1 : Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(RawTokens.radiusMd),
-                  ),
-                  elevation: 0,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: <Widget>[
-                    Text(
-                      met ? 'Read another' : 'Next ayah',
-                      style: const TextStyle(
-                        fontFamily: RawTokens.fontUi,
-                        fontSize: 15,
-                        fontWeight: RawTokens.fwMedium,
-                        letterSpacing: 0.02 * 15,
+            child: Row(
+              children: <Widget>[
+                if (canGoBack) ...<Widget>[
+                  SizedBox(
+                    width: 52,
+                    height: 52,
+                    child: ElevatedButton(
+                      onPressed: onPrevious,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: s.bgRaised,
+                        foregroundColor: s.fg1,
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius:
+                              BorderRadius.circular(RawTokens.radiusMd),
+                        ),
+                        elevation: 0,
                       ),
+                      child: const Icon(Icons.arrow_back_rounded, size: 20),
                     ),
-                    const SizedBox(width: 8),
-                    const Icon(Icons.arrow_forward, size: 18),
-                  ],
+                  ),
+                  const SizedBox(width: RawTokens.sp3),
+                ],
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: onNext,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor:
+                          (met && atLivePosition) ? s.bgRaised : s.accent,
+                      foregroundColor:
+                          (met && atLivePosition) ? s.fg1 : Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(RawTokens.radiusMd),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: <Widget>[
+                        Text(
+                          nextLabel,
+                          style: const TextStyle(
+                            fontFamily: RawTokens.fontUi,
+                            fontSize: 15,
+                            fontWeight: RawTokens.fwMedium,
+                            letterSpacing: 0.02 * 15,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(Icons.arrow_forward, size: 18),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ],
